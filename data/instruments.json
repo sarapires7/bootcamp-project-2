@@ -1,0 +1,13 @@
+{
+  "NVDA":     {"name": "NVIDIA Corp.",              "type": "stock", "asset_class": "us_tech_equity",   "currency": "USD", "issuer": "NVIDIA",    "sector": "Technology"},
+  "MSFT":     {"name": "Microsoft Corp.",           "type": "stock", "asset_class": "us_tech_equity",   "currency": "USD", "issuer": "Microsoft", "sector": "Technology"},
+  "AAPL":     {"name": "Apple Inc.",                "type": "stock", "asset_class": "us_tech_equity",   "currency": "USD", "issuer": "Apple",     "sector": "Technology"},
+  "CSPX":     {"name": "S&P 500 UCITS ETF (sintético)",        "type": "etf", "asset_class": "us_tech_equity",   "currency": "USD", "issuer": null, "sector": null},
+  "SWDA":     {"name": "MSCI World UCITS ETF (sintético)",     "type": "etf", "asset_class": "world_equity",     "currency": "USD", "issuer": null, "sector": null},
+  "TECH":     {"name": "Global Technology UCITS ETF (sintético)", "type": "etf", "asset_class": "us_tech_equity", "currency": "USD", "issuer": null, "sector": null},
+  "CHSPI":    {"name": "SPI Swiss Equity ETF (sintético)",     "type": "etf", "asset_class": "swiss_equity",     "currency": "CHF", "issuer": null, "sector": null},
+  "CHFMM":    {"name": "CHF Money Market ETF (sintético)",     "type": "money_market", "asset_class": "money_market_cash", "currency": "CHF", "issuer": null, "sector": "Money Market"},
+  "NESN":     {"name": "Nestlé SA",                 "type": "stock", "asset_class": "swiss_equity",     "currency": "CHF", "issuer": "Nestlé",    "sector": "Consumer Staples"},
+  "NOVN":     {"name": "Novartis AG",               "type": "stock", "asset_class": "swiss_equity",     "currency": "CHF", "issuer": "Novartis",  "sector": "Health Care"},
+  "CASH_CHF": {"name": "Cash CHF",                  "type": "cash",  "asset_class": "money_market_cash", "currency": "CHF", "issuer": null, "sector": "Cash"}
+}

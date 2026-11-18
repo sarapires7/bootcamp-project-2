@@ -1,0 +1,6 @@
+id: quiet
+description: Dois dias sem alterações.
+days:
+- '2026-11-20'
+- '2026-11-21'
+default_date: '2026-11-21'

@@ -1,0 +1,15 @@
+force_proposal:
+  kind: rebalance
+  rationale: Proposta forçada pelo cenário (teste de execução e retoma).
+  legs:
+  - ticker: TECH
+    side: sell
+    quantity: 40
+    reason: reduzir risco
+    rule: glide_path
+  - ticker: CHFMM
+    side: buy
+    quantity: 20
+    reason: reforçar ativos seguros
+    rule: glide_path
+crash_after_leg: 1

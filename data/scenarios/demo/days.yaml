@@ -1,0 +1,8 @@
+id: demo
+description: 'Demo multi-dia: quiet, queda, aprovação com deriva, crash e retoma.'
+days:
+- '2026-11-25'
+- '2026-12-02'
+- '2026-12-03'
+- '2026-12-04'
+default_date: '2026-12-04'

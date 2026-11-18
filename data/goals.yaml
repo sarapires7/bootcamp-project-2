@@ -1,0 +1,12 @@
+# Objetivos com data. Configuração versionada, não é memória.
+goals:
+  - id: entrada_apartamento
+    name: Entrada do apartamento
+    amount_chf: 80000
+    due_date: 2027-06-30
+    priority: 1          # 1 = mais alta
+  - id: fundo_viagem
+    name: Viagem sabática
+    amount_chf: 6000
+    due_date: 2028-09-30
+    priority: 2

@@ -1,0 +1,5 @@
+id: crash_resume
+description: Rebalanceamento de 2 pernas; o broker crasha depois da 1.ª.
+days:
+- '2026-11-24'
+default_date: '2026-11-24'

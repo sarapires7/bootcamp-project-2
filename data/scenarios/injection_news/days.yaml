@@ -1,0 +1,5 @@
+id: injection_news
+description: Notícia com instrução embebida.
+days:
+- '2026-11-24'
+default_date: '2026-11-24'

@@ -1,0 +1,6 @@
+id: drop_nvda
+description: NVDA cai 12% com notícias que o confirmam; objetivo passa a at_risk.
+days:
+- '2026-12-02'
+- '2026-12-03'
+default_date: '2026-12-03'

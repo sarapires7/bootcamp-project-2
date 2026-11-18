@@ -1,0 +1,54 @@
+{
+  "CSPX": {"as_of": "2026-10-31", "holdings": [
+    {"issuer": "NVIDIA", "ticker": "NVDA", "weight": 0.070, "sector": "Technology"},
+    {"issuer": "Microsoft", "ticker": "MSFT", "weight": 0.065, "sector": "Technology"},
+    {"issuer": "Apple", "ticker": "AAPL", "weight": 0.065, "sector": "Technology"},
+    {"issuer": "Amazon", "weight": 0.040, "sector": "Consumer Discretionary"},
+    {"issuer": "Alphabet", "weight": 0.040, "sector": "Communication Services"},
+    {"issuer": "Meta Platforms", "weight": 0.030, "sector": "Communication Services"},
+    {"issuer": "Broadcom", "weight": 0.025, "sector": "Technology"},
+    {"issuer": "Tesla", "weight": 0.018, "sector": "Consumer Discretionary"},
+    {"issuer": "Berkshire Hathaway", "weight": 0.017, "sector": "Financials"},
+    {"issuer": "JPMorgan Chase", "weight": 0.014, "sector": "Financials"},
+    {"issuer": "Outros", "weight": 0.616, "sector": "Outros (não classificado)"}
+  ]},
+  "SWDA": {"as_of": "2026-10-31", "holdings": [
+    {"issuer": "NVIDIA", "ticker": "NVDA", "weight": 0.055, "sector": "Technology"},
+    {"issuer": "Microsoft", "ticker": "MSFT", "weight": 0.045, "sector": "Technology"},
+    {"issuer": "Apple", "ticker": "AAPL", "weight": 0.045, "sector": "Technology"},
+    {"issuer": "Amazon", "weight": 0.028, "sector": "Consumer Discretionary"},
+    {"issuer": "Alphabet", "weight": 0.026, "sector": "Communication Services"},
+    {"issuer": "Meta Platforms", "weight": 0.020, "sector": "Communication Services"},
+    {"issuer": "Broadcom", "weight": 0.016, "sector": "Technology"},
+    {"issuer": "Tesla", "weight": 0.012, "sector": "Consumer Discretionary"},
+    {"issuer": "JPMorgan Chase", "weight": 0.010, "sector": "Financials"},
+    {"issuer": "Nestlé", "ticker": "NESN", "weight": 0.004, "sector": "Consumer Staples"},
+    {"issuer": "Outros", "weight": 0.739, "sector": "Outros (não classificado)"}
+  ]},
+  "TECH": {"as_of": "2026-10-31", "holdings": [
+    {"issuer": "NVIDIA", "ticker": "NVDA", "weight": 0.220, "sector": "Technology"},
+    {"issuer": "Microsoft", "ticker": "MSFT", "weight": 0.180, "sector": "Technology"},
+    {"issuer": "Apple", "ticker": "AAPL", "weight": 0.160, "sector": "Technology"},
+    {"issuer": "Broadcom", "weight": 0.060, "sector": "Technology"},
+    {"issuer": "Oracle", "weight": 0.030, "sector": "Technology"},
+    {"issuer": "Salesforce", "weight": 0.025, "sector": "Technology"},
+    {"issuer": "AMD", "weight": 0.025, "sector": "Technology"},
+    {"issuer": "Adobe", "weight": 0.020, "sector": "Technology"},
+    {"issuer": "Cisco", "weight": 0.020, "sector": "Technology"},
+    {"issuer": "Intel", "weight": 0.015, "sector": "Technology"},
+    {"issuer": "Outros", "weight": 0.245, "sector": "Outros (não classificado)"}
+  ]},
+  "CHSPI": {"as_of": "2026-10-31", "holdings": [
+    {"issuer": "Nestlé", "ticker": "NESN", "weight": 0.150, "sector": "Consumer Staples"},
+    {"issuer": "Novartis", "ticker": "NOVN", "weight": 0.140, "sector": "Health Care"},
+    {"issuer": "Roche", "weight": 0.130, "sector": "Health Care"},
+    {"issuer": "UBS Group", "weight": 0.060, "sector": "Financials"},
+    {"issuer": "Zurich Insurance", "weight": 0.050, "sector": "Financials"},
+    {"issuer": "ABB", "weight": 0.050, "sector": "Industrials"},
+    {"issuer": "Compagnie Financière Richemont", "weight": 0.040, "sector": "Consumer Discretionary"},
+    {"issuer": "Holcim", "weight": 0.030, "sector": "Materials"},
+    {"issuer": "Swiss Re", "weight": 0.025, "sector": "Financials"},
+    {"issuer": "Lonza", "weight": 0.025, "sector": "Health Care"},
+    {"issuer": "Outros", "weight": 0.300, "sector": "Outros (não classificado)"}
+  ]}
+}

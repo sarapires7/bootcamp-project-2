@@ -1,0 +1,5 @@
+id: market_feed_down
+description: Feed de preços indisponível e preços stale.
+days:
+- '2026-11-24'
+default_date: '2026-11-24'

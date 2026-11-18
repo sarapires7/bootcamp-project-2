@@ -1,0 +1,6 @@
+id: base
+description: Mercado calmo; serve os pedidos ad-hoc.
+days:
+- '2026-11-24'
+- '2026-12-03'
+default_date: '2026-12-03'

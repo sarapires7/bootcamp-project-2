@@ -1,0 +1,4 @@
+tool_unavailable:
+- get_prices
+- get_price_history
+stale_prices: true

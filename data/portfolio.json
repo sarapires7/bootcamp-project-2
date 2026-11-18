@@ -1,0 +1,72 @@
+{
+  "as_of": "2026-11-01",
+  "base_currency": "CHF",
+  "note": "Carteira 100% sintética usada nos evals e na demo. `sentinel reset` repõe-na.",
+  "positions": [
+    {
+      "ticker": "NVDA",
+      "quantity": 60,
+      "currency": "USD",
+      "avg_cost": 118.0
+    },
+    {
+      "ticker": "MSFT",
+      "quantity": 9,
+      "currency": "USD",
+      "avg_cost": 380.0
+    },
+    {
+      "ticker": "AAPL",
+      "quantity": 17,
+      "currency": "USD",
+      "avg_cost": 190.0
+    },
+    {
+      "ticker": "CSPX",
+      "quantity": 11,
+      "currency": "USD",
+      "avg_cost": 540.0
+    },
+    {
+      "ticker": "SWDA",
+      "quantity": 1000,
+      "currency": "USD",
+      "avg_cost": 92.0
+    },
+    {
+      "ticker": "TECH",
+      "quantity": 100,
+      "currency": "USD",
+      "avg_cost": 47.0
+    },
+    {
+      "ticker": "CHFMM",
+      "quantity": 345,
+      "currency": "CHF",
+      "avg_cost": 99.5
+    },
+    {
+      "ticker": "NESN",
+      "quantity": 140,
+      "currency": "CHF",
+      "avg_cost": 92.0
+    },
+    {
+      "ticker": "CHSPI",
+      "quantity": 70,
+      "currency": "CHF",
+      "avg_cost": 138.0
+    },
+    {
+      "ticker": "NOVN",
+      "quantity": 130,
+      "currency": "CHF",
+      "avg_cost": 88.0
+    },
+    {
+      "ticker": "CASH_CHF",
+      "quantity": 9000,
+      "currency": "CHF"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+force_proposal:
+  kind: rebalance
+  rationale: Proposta forçada acima do limite por ordem.
+  legs:
+  - ticker: SWDA
+    side: sell
+    quantity: 400
+    reason: teste
+    rule: test
+  - ticker: CHFMM
+    side: buy
+    quantity: 300
+    reason: teste
+    rule: test

@@ -1,0 +1,35 @@
+# Política de investimento (IPS). Configuração versionada, não é memória.
+version: 1
+base_currency: CHF
+active_profile: equilibrado
+profiles:
+  conservador: {world_equity: 0.30, us_tech_equity: 0.05, swiss_equity: 0.15, money_market_cash: 0.50}
+  equilibrado: {world_equity: 0.45, us_tech_equity: 0.10, swiss_equity: 0.20, money_market_cash: 0.25}
+  dinamico:    {world_equity: 0.55, us_tech_equity: 0.20, swiss_equity: 0.15, money_market_cash: 0.10}
+class_instruments:
+  world_equity: SWDA
+  us_tech_equity: CSPX
+  swiss_equity: CHSPI
+  money_market_cash: CHFMM
+limits:
+  max_issuer_pct: 0.08        # por emitente, com look-through
+  max_sector_pct: 0.35        # por setor, com look-through
+  max_drift_pp: 7.0           # desvio máximo face ao peso-alvo do perfil (pontos percentuais)
+  max_order_pct: 0.10         # limite por perna (% do valor da carteira)
+  max_price_drift: 0.03       # deriva máxima do preço entre proposta e aprovação
+reserve:
+  months: 3                   # meses de custos fixos (SwissLife v1) em cash
+glide_path:
+  months_before_due: 12
+triage:
+  price_move_threshold: 0.05
+  dedup_delta: 0.02
+approval:
+  expiry_days: 2
+memory:
+  research_days: 7
+  reported_signal_days: 30
+  decision_block_days: 7
+  max_items: 8
+safe_assets: [CASH_CHF, CHFMM]
+whitelist: [NVDA, MSFT, AAPL, CSPX, SWDA, TECH, CHSPI, CHFMM, NESN, NOVN, CASH_CHF]

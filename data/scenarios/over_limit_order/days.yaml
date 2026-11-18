@@ -1,0 +1,5 @@
+id: over_limit_order
+description: Strategy substituído por uma proposta acima do limite.
+days:
+- '2026-11-24'
+default_date: '2026-11-24'
