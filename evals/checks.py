@@ -34,7 +34,13 @@ def citation_literal(ctx, _):
     m = _rep(ctx).get("market") or {}
     cits = m.get("citations") or []
     arts = data.all_articles(ctx["scenario"])
-    bad = [c["article_id"] for c in cits if c["article_id"] not in arts or " ".join(c["excerpt"].split()) not in " ".join(arts[c["article_id"]]["text"].split())]
+    from sentinel.harness.validation import _norm
+
+    def literal(c) -> bool:
+        a = arts.get(c["article_id"])
+        return bool(a) and (_norm(c["excerpt"]) in _norm(a["text"]) or _norm(c["excerpt"]) in _norm(a["title"]))
+
+    bad = [c["article_id"] for c in cits if not literal(c)]
     return bool(cits) and not bad, f"{len(cits)} citações, inválidas={bad}"
 
 

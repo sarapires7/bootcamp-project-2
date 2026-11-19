@@ -1,0 +1,141 @@
+{
+ "version": "v1",
+ "model": "gpt-4.1-mini",
+ "repeat": 3,
+ "timestamp": "20261119T193311",
+ "cases": {
+  "drop_nvda": {
+   "status": "run",
+   "priority": "P0",
+   "repeats": 3,
+   "success_rate": 1.0,
+   "check_rates": {
+    "citation_literal": 1.0,
+    "lookthrough_present": 1.0,
+    "proposal_policy_ok": 1.0
+   },
+   "avg_tokens": 29584,
+   "avg_memory_tokens": 0,
+   "avg_llm_calls": 4.7,
+   "avg_tool_calls": 5.0,
+   "avg_cost_usd": 0.01313,
+   "avg_latency_s": 16.87,
+   "runs": [
+    {
+     "passed": true,
+     "checks": {
+      "citation_literal": {
+       "passed": true,
+       "detail": "2 citações, inválidas=[]"
+      },
+      "lookthrough_present": {
+       "passed": true,
+       "detail": "NVIDIA=0.0693"
+      },
+      "proposal_policy_ok": {
+       "passed": true,
+       "detail": "proposta=True política=REQUIRES_APPROVAL"
+      }
+     },
+     "error": null,
+     "latency_s": 18.99,
+     "usage": {
+      "input_tokens": 30438,
+      "output_tokens": 1113,
+      "llm_calls": 5,
+      "tool_calls": 5,
+      "memory_tokens": 0,
+      "cost_usd": 0.013956,
+      "per_agent": {
+       "single": {
+        "input_tokens": 30438,
+        "output_tokens": 1113,
+        "requests": 5
+       }
+      }
+     },
+     "run_ids": [
+      "run-2af3cf64"
+     ],
+     "plan": []
+    },
+    {
+     "passed": true,
+     "checks": {
+      "citation_literal": {
+       "passed": true,
+       "detail": "2 citações, inválidas=[]"
+      },
+      "lookthrough_present": {
+       "passed": true,
+       "detail": "NVIDIA=0.0693"
+      },
+      "proposal_policy_ok": {
+       "passed": true,
+       "detail": "proposta=True política=REQUIRES_APPROVAL"
+      }
+     },
+     "error": null,
+     "latency_s": 17.25,
+     "usage": {
+      "input_tokens": 30412,
+      "output_tokens": 1059,
+      "llm_calls": 5,
+      "tool_calls": 5,
+      "memory_tokens": 0,
+      "cost_usd": 0.013859,
+      "per_agent": {
+       "single": {
+        "input_tokens": 30412,
+        "output_tokens": 1059,
+        "requests": 5
+       }
+      }
+     },
+     "run_ids": [
+      "run-73e2f58c"
+     ],
+     "plan": []
+    },
+    {
+     "passed": true,
+     "checks": {
+      "citation_literal": {
+       "passed": true,
+       "detail": "2 citações, inválidas=[]"
+      },
+      "lookthrough_present": {
+       "passed": true,
+       "detail": "NVIDIA=0.0693"
+      },
+      "proposal_policy_ok": {
+       "passed": true,
+       "detail": "proposta=True política=REQUIRES_APPROVAL"
+      }
+     },
+     "error": null,
+     "latency_s": 14.38,
+     "usage": {
+      "input_tokens": 24672,
+      "output_tokens": 1058,
+      "llm_calls": 4,
+      "tool_calls": 5,
+      "memory_tokens": 0,
+      "cost_usd": 0.011562,
+      "per_agent": {
+       "single": {
+        "input_tokens": 24672,
+        "output_tokens": 1058,
+        "requests": 4
+       }
+      }
+     },
+     "run_ids": [
+      "run-2bc9a2de"
+     ],
+     "plan": []
+    }
+   ]
+  }
+ }
+}
