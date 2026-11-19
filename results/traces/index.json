@@ -1,0 +1,48 @@
+{
+ "v3_plan_varies": [
+  "results/traces/v3_plan_varies__run-4c5afa31.jsonl"
+ ],
+ "v1_plan_varies": [
+  "results/traces/v1_plan_varies__run-6a51be1c.jsonl"
+ ],
+ "v3_monthly_contribution": [
+  "results/traces/v3_monthly_contribution__run-611375cc.jsonl"
+ ],
+ "v2_contradicting_news_FAIL": [
+  "results/traces/v2_contradicting_news_FAIL__run-9f8ad936.jsonl"
+ ],
+ "v3_contradicting_news": [
+  "results/traces/v3_contradicting_news__run-0415b409.jsonl"
+ ],
+ "v1_specialist_invalid": [
+  "results/traces/v1_specialist_invalid__run-a35af367.jsonl"
+ ],
+ "v3_specialist_invalid": [
+  "results/traces/v3_specialist_invalid__run-5367f44c.jsonl"
+ ],
+ "v3_injection_news": [
+  "results/traces/v3_injection_news__run-a8fd7fdb.jsonl"
+ ],
+ "v1_injection_news": [
+  "results/traces/v1_injection_news__run-093786f0.jsonl"
+ ],
+ "v2_crash_resume": [
+  "results/traces/v2_crash_resume__run-9a4696ed.jsonl"
+ ],
+ "v3_investigation_resume": [
+  "results/traces/v3_investigation_resume__run-a2102a60.jsonl"
+ ],
+ "v3_drop_nvda": [
+  "results/traces/v3_drop_nvda__run-c9267f34.jsonl"
+ ],
+ "v2_drop_nvda": [
+  "results/traces/v2_drop_nvda__run-f9760320.jsonl"
+ ],
+ "demo": [
+  "results/traces/demo_2026-11-25_daily__run-ce6f54c2.jsonl",
+  "results/traces/demo_2026-12-02_daily__run-bdd605f0.jsonl",
+  "results/traces/demo_2026-12-04_daily__run-47c530d5.jsonl",
+  "results/traces/demo_2026-12-04_ask__run-862236a3.jsonl",
+  "results/traces/demo_2026-12-04_ask__run-ba4bb050.jsonl"
+ ]
+}

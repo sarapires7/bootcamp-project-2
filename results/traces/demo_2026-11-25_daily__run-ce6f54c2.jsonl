@@ -1,0 +1,2 @@
+{"t": 254710.8153, "sim_date": "2026-11-25", "event": "triage", "agent": null, "tool": null, "output": "[]", "purged_reported_signals": 0}
+{"t": 254710.822, "sim_date": "2026-11-25", "event": "quiet", "agent": null, "tool": null, "output": "nada a reportar (0 chamadas ao LLM)"}
