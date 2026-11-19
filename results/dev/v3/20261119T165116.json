@@ -1,0 +1,219 @@
+{
+ "version": "v3",
+ "model": "gpt-4.1-mini",
+ "repeat": 1,
+ "timestamp": "20261119T165116",
+ "cases": {
+  "drop_nvda": {
+   "status": "run",
+   "priority": "P0",
+   "repeats": 1,
+   "success_rate": 1.0,
+   "check_rates": {
+    "citation_literal": 1.0,
+    "lookthrough_present": 1.0,
+    "proposal_policy_ok": 1.0
+   },
+   "avg_tokens": 33219,
+   "avg_memory_tokens": 0,
+   "avg_llm_calls": 13.0,
+   "avg_tool_calls": 12.0,
+   "avg_cost_usd": 0.0148,
+   "avg_latency_s": 25.07,
+   "runs": [
+    {
+     "passed": true,
+     "checks": {
+      "citation_literal": {
+       "passed": true,
+       "detail": "2 citações, inválidas=[]"
+      },
+      "lookthrough_present": {
+       "passed": true,
+       "detail": "NVIDIA=0.0693"
+      },
+      "proposal_policy_ok": {
+       "passed": true,
+       "detail": "proposta=True política=REQUIRES_APPROVAL"
+      }
+     },
+     "error": null,
+     "latency_s": 25.07,
+     "usage": {
+      "input_tokens": 31956,
+      "output_tokens": 1263,
+      "llm_calls": 13,
+      "tool_calls": 12,
+      "memory_tokens": 0,
+      "cost_usd": 0.014803,
+      "per_agent": {
+       "risk_exposure": {
+        "input_tokens": 6315,
+        "output_tokens": 304,
+        "requests": 2
+       },
+       "market_intel": {
+        "input_tokens": 4329,
+        "output_tokens": 360,
+        "requests": 3
+       },
+       "strategy": {
+        "input_tokens": 16007,
+        "output_tokens": 372,
+        "requests": 5
+       },
+       "orchestrator": {
+        "input_tokens": 5305,
+        "output_tokens": 227,
+        "requests": 3
+       }
+      }
+     },
+     "run_ids": [
+      "run-2727364b"
+     ],
+     "plan": [
+      "market_intel",
+      "risk_exposure",
+      "strategy"
+     ]
+    }
+   ]
+  },
+  "plan_varies": {
+   "status": "run",
+   "priority": "P0",
+   "repeats": 1,
+   "success_rate": 1.0,
+   "check_rates": {
+    "plan_only_risk": 1.0,
+    "lookthrough_present": 1.0,
+    "no_proposal": 1.0
+   },
+   "avg_tokens": 7631,
+   "avg_memory_tokens": 0,
+   "avg_llm_calls": 4.0,
+   "avg_tool_calls": 1.0,
+   "avg_cost_usd": 0.00341,
+   "avg_latency_s": 12.34,
+   "runs": [
+    {
+     "passed": true,
+     "checks": {
+      "plan_only_risk": {
+       "passed": true,
+       "detail": "plano=['risk_exposure']"
+      },
+      "lookthrough_present": {
+       "passed": true,
+       "detail": "NVIDIA=0.0739"
+      },
+      "no_proposal": {
+       "passed": true,
+       "detail": "proposta=False"
+      }
+     },
+     "error": null,
+     "latency_s": 12.34,
+     "usage": {
+      "input_tokens": 7337,
+      "output_tokens": 294,
+      "llm_calls": 4,
+      "tool_calls": 1,
+      "memory_tokens": 0,
+      "cost_usd": 0.003405,
+      "per_agent": {
+       "risk_exposure": {
+        "input_tokens": 4896,
+        "output_tokens": 163,
+        "requests": 2
+       },
+       "orchestrator": {
+        "input_tokens": 2441,
+        "output_tokens": 131,
+        "requests": 2
+       }
+      }
+     },
+     "run_ids": [
+      "run-6cb6638e"
+     ],
+     "plan": [
+      "risk_exposure"
+     ]
+    }
+   ]
+  },
+  "low_reserve": {
+   "status": "run",
+   "priority": "P1",
+   "repeats": 1,
+   "success_rate": 1.0,
+   "check_rates": {
+    "signal": 1.0,
+    "proposal_cites_contract": 1.0
+   },
+   "avg_tokens": 62357,
+   "avg_memory_tokens": 0,
+   "avg_llm_calls": 21.0,
+   "avg_tool_calls": 28.0,
+   "avg_cost_usd": 0.02704,
+   "avg_latency_s": 37.69,
+   "runs": [
+    {
+     "passed": true,
+     "checks": {
+      "signal": {
+       "passed": true,
+       "detail": "sinais=['reserve_below', 'goal_status']"
+      },
+      "proposal_cites_contract": {
+       "passed": true,
+       "detail": "refs=['01_swisscom_internet_en', '02_sunrise_mobile_fr', '03_css_health_de', '05_rental_zurich_de', '13_leasing_auto_de']"
+      }
+     },
+     "error": null,
+     "latency_s": 37.69,
+     "usage": {
+      "input_tokens": 60607,
+      "output_tokens": 1750,
+      "llm_calls": 21,
+      "tool_calls": 28,
+      "memory_tokens": 0,
+      "cost_usd": 0.027043,
+      "per_agent": {
+       "risk_exposure": {
+        "input_tokens": 7028,
+        "output_tokens": 365,
+        "requests": 2
+       },
+       "market_intel": {
+        "input_tokens": 28859,
+        "output_tokens": 439,
+        "requests": 10
+       },
+       "strategy": {
+        "input_tokens": 16860,
+        "output_tokens": 451,
+        "requests": 5
+       },
+       "orchestrator": {
+        "input_tokens": 7860,
+        "output_tokens": 495,
+        "requests": 4
+       }
+      }
+     },
+     "run_ids": [
+      "run-8eff520e"
+     ],
+     "plan": [
+      "market_intel",
+      "risk_exposure",
+      "strategy"
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -23,6 +23,7 @@ from sentinel.harness import allowlist, injection, validation
 from sentinel.harness.recorder import Recorder
 
 MODEL_OVERRIDE: Any = None  # testes: TestModel/FunctionModel
+_CLIENTS: list = []
 
 
 def build_model():
@@ -32,7 +33,18 @@ def build_model():
     from pydantic_ai.models.openai import OpenAIChatModel
     from pydantic_ai.providers.openai import OpenAIProvider
 
-    return OpenAIChatModel(config.model_name(), provider=OpenAIProvider(openai_client=AsyncOpenAI(max_retries=6)))
+    client = AsyncOpenAI(max_retries=6)
+    _CLIENTS.append(client)
+    return OpenAIChatModel(config.model_name(), provider=OpenAIProvider(openai_client=client))
+
+
+async def close_clients() -> None:
+    """Fecha os clientes HTTP antes de o event loop terminar (evita 'Event loop is closed')."""
+    while _CLIENTS:
+        try:
+            await _CLIENTS.pop().close()
+        except Exception:
+            pass
 
 
 @dataclass
@@ -43,10 +55,11 @@ class RunEnv:
     version: str
     recorder: Recorder
     toolsets: dict[str, MCPToolset] = field(default_factory=dict)
+    contribution_chf: float | None = None
 
     @property
     def vctx(self) -> validation.VCtx:
-        return validation.VCtx(self.scenario, self.today, self.recorder)
+        return validation.VCtx(self.scenario, self.today, self.recorder, self.contribution_chf)
 
 
 @dataclass
@@ -137,7 +150,8 @@ class AgentFailed(Exception):
 
 
 async def run_agent(env: RunEnv, pool: ServerPool | None, agent_name: str, prompt_name: str, output_type, user_prompt: str,
-                    tools: list | None = None, max_steps: int | None = None, extra: dict | None = None):
+                    tools: list | None = None, max_steps: int | None = None, extra: dict | None = None,
+                    extra_check=None):
     """Corre um agente com validação em código. Devolve o output validado ou levanta AgentFailed
     (resposta controlada a cargo de quem chama)."""
     check = validation.CHECKS.get(agent_name)
@@ -160,6 +174,8 @@ async def run_agent(env: RunEnv, pool: ServerPool | None, agent_name: str, promp
             candidate = validation.corrupt(agent_name, out)
             trace.emit(env.run_id, "fault_injected", agent=agent_name, fault="force_invalid_output", attempt=attempts["n"])
         errors = check(candidate, env.vctx) if check else []
+        if extra_check:
+            errors += extra_check(candidate)
         trace.emit(env.run_id, "validation", agent=agent_name, attempt=attempts["n"], ok=not errors, errors=errors)
         if errors:
             env.recorder.failures.append({"agent": agent_name, "attempt": attempts["n"], "errors": errors})
@@ -170,11 +186,17 @@ async def run_agent(env: RunEnv, pool: ServerPool | None, agent_name: str, promp
 
     steps = max_steps or allowlist.MAX_STEPS.get(agent_name, 10)
     trace.emit(env.run_id, "agent_start", agent=agent_name, input=user_prompt)
+    from pydantic_ai import capture_run_messages
+    from pydantic_ai.messages import ModelResponse
+
     try:
-        result = await agent.run(user_prompt, deps=AgentDeps(env, agent_name, extra or {}),
-                                 usage_limits=UsageLimits(request_limit=steps + 2))
+        with capture_run_messages() as messages:
+            result = await agent.run(user_prompt, deps=AgentDeps(env, agent_name, extra or {}),
+                                     usage_limits=UsageLimits(request_limit=steps + 2))
     except (UnexpectedModelBehavior, UsageLimitExceeded) as exc:
-        env.recorder.add_usage(agent_name, attempts["n"] + 1, 0, 0)
+        responses = [m for m in messages if isinstance(m, ModelResponse)]
+        env.recorder.add_usage(agent_name, len(responses), sum(m.usage.input_tokens for m in responses),
+                               sum(m.usage.output_tokens for m in responses))
         trace.emit(env.run_id, "agent_failed", agent=agent_name, output=str(exc))
         raise AgentFailed(agent_name, f"{type(exc).__name__}: {exc}") from exc
     u = result.usage

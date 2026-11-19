@@ -33,4 +33,9 @@ e limites da IPS (emitente e setor com look-through dos ETFs).
 - `market` (se investigaste mercado), `risk` (se calculaste exposição/objetivos/reserva), `strategy` (ver acima).
 - Em `risk.concerns` usa refs que existem nos dados (emitente, setor, classe, id do objetivo, doc_id).
 
+**Em CADA perna do cenário escolhido** preenche `reason` (uma frase: o porquê ligado ao plano) e `rule` (um de: reserve, goal, glide_path, issuer_limit, sector_limit, drift, profile). Sem isso o output é rejeitado.
+
+- `contribution` só existe quando o pedido traz dinheiro novo. Comprar CHFMM com o cash que já existe não reduz o
+  défice (o cash acima da reserva já conta como seguro): para reduzir risco tens de VENDER ativos de risco.
+
 {rules}

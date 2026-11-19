@@ -43,17 +43,23 @@ def build(strategy: StrategyOutput, s: Snapshot, run_id: str, proposal_id: str, 
     if strategy.chosen == "hold":
         return None
     chosen = next(x for x in strategy.scenarios if x.name == strategy.chosen)
-    reasons = {(l.ticker, l.side): (l.reason, l.rule) for l in chosen.legs}
+    reasons = {(l.ticker, l.side): (l.reason, l.rule or "") for l in chosen.legs if l.reason}
     legs: list[Leg] = []
     contribution = 0.0
     if strategy.chosen == "contribution" and contribution_plan:
         contribution = float(contribution_plan["amount_chf"])
         legs.append(Leg(ticker="CASH_CHF", side="deposit", quantity=contribution, reason="dinheiro novo", rule="contribution"))
+        llm = {(l.ticker, float(l.quantity)) for l in chosen.legs}
+        code = {(l["ticker"], float(l["quantity"])) for l in contribution_plan["variants"][0]["legs"]}
+        if llm != code:
+            from sentinel import trace
+
+            trace.emit(run_id, "llm_amounts_overridden", output={"llm": sorted(llm), "code": sorted(code)})
         for l in contribution_plan["variants"][0]["legs"]:  # montantes do código, não do LLM
             reason, rule = reasons.get((l["ticker"], "buy"), ("; ".join(b["bucket"] for b in l["buckets"]), l["buckets"][0]["rule"]))
             legs.append(Leg(ticker=l["ticker"], side="buy", quantity=l["quantity"], reason=reason, rule=rule))
     else:
-        legs = [Leg(ticker=l.ticker, side=l.side, quantity=l.quantity, reason=l.reason, rule=l.rule) for l in chosen.legs]
+        legs = [Leg(ticker=l.ticker, side=l.side, quantity=l.quantity, reason=l.reason, rule=l.rule or "") for l in chosen.legs]
     trade = [l.model_dump() for l in legs if l.side != "deposit"]
     sim = simulate_rebalance(s, trade, contribution)
     prices = {l.ticker: s.prices[l.ticker].close for l in legs if l.ticker in s.prices and l.side != "deposit"}

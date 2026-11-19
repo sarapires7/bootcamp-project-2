@@ -51,8 +51,9 @@ class LegDraft(BaseModel):
     ticker: str
     side: Literal["buy", "sell"]
     quantity: float = Field(gt=0, description="quantidade inteira de unidades")
-    reason: str = Field(description="porquê desta perna, ligado a uma regra do plano")
-    rule: Literal["reserve", "goal", "glide_path", "issuer_limit", "sector_limit", "drift", "profile", "test"]
+    reason: str = Field(default="", description="porquê desta perna, ligado a uma regra do plano (obrigatório no cenário escolhido)")
+    rule: Literal["reserve", "goal", "glide_path", "issuer_limit", "sector_limit", "drift", "profile", "test"] | None = Field(
+        default=None, description="regra do plano que justifica a perna (obrigatória no cenário escolhido)")
 
 
 class ScenarioOption(BaseModel):

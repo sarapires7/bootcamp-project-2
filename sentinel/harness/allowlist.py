@@ -23,7 +23,7 @@ AGENT_TOOLS: dict[str, set[str]] = {
     "orchestrator": set(),
 }
 
-MAX_STEPS = {"single": 14, "market_intel": 8, "risk_exposure": 8, "strategy": 8, "orchestrator": 8}
+MAX_STEPS = {"single": 16, "market_intel": 8, "risk_exposure": 8, "strategy": 12, "orchestrator": 8}
 
 
 def allowed(agent: str, tool: str) -> bool:

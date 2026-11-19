@@ -17,4 +17,9 @@ notícias) e decisões anteriores (memória). Geras 2–3 cenários e escolhes n
 
 Output: StrategyOutput.
 
+**Em CADA perna do cenário escolhido** preenche `reason` (uma frase: o porquê ligado ao plano) e `rule` (um de: reserve, goal, glide_path, issuer_limit, sector_limit, drift, profile). Sem isso o output é rejeitado.
+
+- `contribution` só existe quando o pedido traz dinheiro novo. Comprar CHFMM com o cash que já existe não reduz o
+  défice (o cash acima da reserva já conta como seguro): para reduzir risco tens de VENDER ativos de risco.
+
 {rules}

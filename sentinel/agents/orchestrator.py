@@ -133,7 +133,13 @@ class Team:
 
 async def ask_market_intel(ctx: RunContext[AgentDeps], objective: str, assets: list[str]) -> dict:
     """Pede ao MarketIntel preços, variações e notícias (factos vs rumores) dos ativos indicados. Não vê a carteira."""
-    return await ctx.deps.extra["team"].call("market_intel", objective, {"assets": [a.upper() for a in assets]})
+    from sentinel.harness.validation import normalize_asset
+    from sentinel.portfolio_io.load import current_positions
+
+    tickers = [t for t in (normalize_asset(a) for a in assets) if t and t != "CASH_CHF"]
+    if not tickers:  # classes ou nomes desconhecidos → ativos detidos (código decide)
+        tickers = [p.ticker for p in current_positions() if p.status == "supported" and p.ticker != "CASH_CHF"]
+    return await ctx.deps.extra["team"].call("market_intel", objective, {"assets": sorted(set(tickers))})
 
 
 async def ask_risk_exposure(ctx: RunContext[AgentDeps], objective: str) -> dict:
@@ -143,8 +149,12 @@ async def ask_risk_exposure(ctx: RunContext[AgentDeps], objective: str) -> dict:
 
 async def ask_strategy(ctx: RunContext[AgentDeps], objective: str, contribution_chf: float | None = None) -> dict:
     """Pede ao Strategy 2-3 cenários simulados e no máximo uma ação. Para dinheiro novo indica contribution_chf. Requer RiskExposure."""
-    inputs = {"contribution_chf": contribution_chf} if contribution_chf else {}
-    return await ctx.deps.extra["team"].call("strategy", objective, inputs)
+    team = ctx.deps.extra["team"]
+    requested = team.env.contribution_chf
+    if contribution_chf and not requested:
+        return {"error": "O pedido do utilizador não traz dinheiro novo; não passes contribution_chf."}
+    inputs = {"contribution_chf": requested} if requested else {}
+    return await team.call("strategy", objective, inputs)
 
 
 async def investigate(env: RunEnv, pool: ServerPool, request: str, signals: list[dict], use_memory: bool, resume: bool = False) -> dict:
@@ -155,10 +165,25 @@ async def investigate(env: RunEnv, pool: ServerPool, request: str, signals: list
     prompt = team.header()
     if team.results:
         prompt += "\n\nRetoma: estes especialistas já terminaram (o resultado vem do checkpoint): " + ", ".join(team.results)
+    def plan_threat_check(_final) -> list[str]:
+        """Coordenação em código: se os números validados mostram o plano ameaçado, o Strategy tem de ser consultado."""
+        risk = team.results.get("risk_exposure")
+        if not risk or "strategy" in team.results or "strategy" in team.failed:
+            return []
+        nums = risk["for_orchestrator"].get("numbers", {})
+        threats = [f"objetivo {g['goal_id']} {g['status']}" for g in nums.get("goals", []) if g["status"] in ("at_risk", "off_track")]
+        if (nums.get("reserve") or {}).get("status") == "below":
+            threats.append("reserva abaixo do mínimo")
+        threats += [f"{v['type']} {v['ref']}" for v in (nums.get("exposure") or {}).get("violations", [])]
+        if threats:
+            return [f"o plano está ameaçado ({'; '.join(threats)}): chama ask_strategy antes de concluir (pode escolher hold)"]
+        return []
+
     summary, status, uncertainty = "", "ok", None
     try:
         final: FinalReport = await run_agent(env, None, "orchestrator", "orchestrator", FinalReport, prompt,
-                                             tools=[ask_market_intel, ask_risk_exposure, ask_strategy], extra={"team": team})
+                                             tools=[ask_market_intel, ask_risk_exposure, ask_strategy], extra={"team": team},
+                                             extra_check=plan_threat_check)
         summary, status, uncertainty = final.summary, final.status, final.uncertainty
     except AgentFailed as exc:
         summary, status = f"O orquestrador falhou a integração ({exc.reason[:120]}); seguem as partes validadas.", "partial"

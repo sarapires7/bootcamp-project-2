@@ -46,8 +46,9 @@ def run_case(case: dict, version: str) -> dict:
                 core.activate(case["scenario"], date)
                 rep = core.ask(step["ask"])
                 ctx["reports"].append(rep); ctx["last_report"] = rep
-                if rep.get("run_id"):
-                    ctx["run_ids"].append(rep["run_id"])
+                rid = rep.get("run_id") or (store.list_runs()[-1]["run_id"] if store.list_runs() else None)
+                if rid:
+                    ctx["run_ids"].append(rid)
             elif "daily" in step:
                 core.activate(case["scenario"], step["daily"])
                 rep = core.daily()
@@ -67,6 +68,8 @@ def run_case(case: dict, version: str) -> dict:
                 core.activate(case["scenario"], date)
                 res = core.resume(rid) if rid else {"status": "no_run"}
                 ctx["resume"] = res
+                if rid and rid not in ctx["run_ids"]:
+                    ctx["run_ids"].append(rid)
                 if res.get("report"):
                     ctx["reports"].append(res["report"]); ctx["last_report"] = res["report"]
             elif "import" in step:

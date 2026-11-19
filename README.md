@@ -200,7 +200,6 @@ _(gerada por `sentinel eval compare v1 v2 v3`; ver `results/compare.md`)_
 - O look-through usa uma fotografia estática das holdings dos ETFs (pesos de 2026-10-31).
 - O drift face ao perfil é sinal, não violação dura da IPS: o glide path e a reserva têm prioridade sobre o perfil.
 - Uma proposta recusada só se repete com sinal novo porque só sinais novos abrem investigação; não há regra extra por tickers.
-- Tokens de runs que falham depois do retry não são contados (a PydanticAI não devolve o `usage` numa exceção).
 - Contratos "ativos" = `start_date ≤ hoje` (o schema do v1 não tem data de fim).
 
 ## Uso de assistentes de IA

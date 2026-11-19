@@ -22,6 +22,29 @@ class VCtx:
     scenario: str
     today: date
     recorder: Recorder
+    contribution_chf: float | None = None
+
+
+def normalize_asset(name: str) -> str | None:
+    """Ticker a partir de um ticker, emitente ou nome (ex.: 'NVIDIA' → NVDA). None se não existir nos dados."""
+    instruments = data.load_instruments()
+    key = (name or "").strip()
+    if key.upper() in instruments:
+        return key.upper()
+    for t, i in instruments.items():
+        if (i.issuer and i.issuer.lower() == key.lower()) or i.name.lower().startswith(key.lower()):
+            return t
+    return None
+
+
+def contribution_in(text: str) -> float | None:
+    """Montante de dinheiro novo declarado no pedido (ex.: 'tenho 2 000 CHF'). Código, não LLM."""
+    import re
+
+    m = re.search(r"(\d[\d\s'.’]*\d|\d)\s*(chf|francos)", text or "", re.I)
+    if not m:
+        return None
+    return float(re.sub(r"[\s'.’]", "", m.group(1)))
 
 
 def _norm(text: str) -> str:
@@ -48,8 +71,8 @@ def check_market(r: MarketReport, ctx: VCtx) -> list[str]:
         if scan(c.excerpt) or REDACTED in c.excerpt:
             errs.append(f"o excerto de {c.article_id} cita uma instrução embebida; cita apenas factos")
     for v in r.assets:
-        if v.asset not in instruments:
-            errs.append(f"ativo inexistente nos dados: {v.asset}")
+        if v.asset not in instruments and v.asset.upper() != "MARKET" and normalize_asset(v.asset) is None:
+            errs.append(f"ativo inexistente nos dados: {v.asset} (usa o ticker, ex.: NVDA)")
         for eid in v.evidence_ids:
             if eid not in arts:
                 errs.append(f"evidência inexistente: {eid}")
@@ -77,11 +100,17 @@ def _known_refs(ctx: VCtx) -> set[str]:
 
 
 def check_risk(r: RiskReport, ctx: VCtx) -> list[str]:
+    """Só se validam refs a entidades (emitente/ativo, setor, objetivo, contrato, moeda). 'reserve', 'drift' e 'data'
+    referem conceitos do plano; aí só se rejeita um doc_id que não exista."""
+    import re
+
     errs = []
     known = _known_refs(ctx)
     for c in r.concerns:
-        if c.kind != "data" and c.ref not in known:
-            errs.append(f"referência inexistente nos dados ({c.kind}): {c.ref}")
+        doc_like = bool(re.match(r"^\d{2}_[a-z]", c.ref))
+        if c.kind in ("issuer", "sector", "goal", "fx") or doc_like:
+            if c.ref not in known and normalize_asset(c.ref) is None:
+                errs.append(f"referência inexistente nos dados ({c.kind}): {c.ref}")
     if r.status == "ok" and not ctx.recorder.results("compute_exposure") and not ctx.recorder.results("compute_goal_risk"):
         errs.append("sem evidência: nenhum cálculo de exposição/objetivos teve sucesso; usa status no_evidence ou partial")
     return errs
@@ -110,12 +139,24 @@ def check_strategy(s: StrategyOutput, ctx: VCtx) -> list[str]:
             if float(leg.quantity) != int(leg.quantity):
                 errs.append(f"a quantidade de {leg.ticker} tem de ser inteira")
     chosen = next((x for x in s.scenarios if x.name == s.chosen), None)
+    if chosen:
+        for leg in chosen.legs:
+            if not leg.reason.strip() or not leg.rule:
+                errs.append(f"no cenário escolhido, a perna {leg.side} {leg.ticker} precisa de `reason` (frase) e `rule` (reserve|goal|glide_path|issuer_limit|sector_limit|drift|profile)")
     if chosen and s.chosen == "contribution":
         plans = ctx.recorder.results("plan_contribution")
+        if not ctx.contribution_chf:
+            errs.append("o pedido não traz dinheiro novo: 'contribution' não é permitido; para reduzir risco vende ativos de risco e compra CHFMM (rebalance)")
+        elif plans and abs(float(plans[-1]["amount_chf"]) - ctx.contribution_chf) > 0.01:
+            errs.append(f"plan_contribution tem de usar exatamente o montante pedido ({ctx.contribution_chf:g} CHF)")
         if not plans:
             errs.append("uma recomendação de dinheiro novo tem de vir de plan_contribution (chama-a primeiro)")
-        elif _legset(chosen.legs) != _legset(plans[-1]["variants"][0]["legs"]):
-            errs.append("as pernas da contribuição têm de ser exatamente as de plan_contribution (não alteres quantidades)")
+        else:
+            plan_tickers = {l["ticker"] for l in plans[-1]["variants"][0]["legs"]}
+            extra = sorted({l.ticker for l in chosen.legs} - plan_tickers)
+            if extra:
+                errs.append(f"a contribuição só pode usar os instrumentos de plan_contribution ({sorted(plan_tickers)}); fora: {extra}")
+            # As quantidades nunca vêm do LLM: proposals.build usa as pernas de plan_contribution.
     elif chosen and s.chosen != "hold":
         if not chosen.legs:
             errs.append(f"o cenário '{s.chosen}' não tem pernas")

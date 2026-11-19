@@ -37,7 +37,9 @@ async def investigate(kind: str, request: str, signals: list[dict], run_id: str 
         store.checkpoint(run_id, "request", {"request": request, "signals": signals})
     t0 = clock.perf()
     rec = Recorder(run_id)
-    env = RunEnv(run_id=run_id, scenario=sid, today=today, version=v, recorder=rec)
+    from sentinel.harness.validation import contribution_in
+
+    env = RunEnv(run_id=run_id, scenario=sid, today=today, version=v, recorder=rec, contribution_chf=contribution_in(request))
     trace.emit(run_id, "run_start", input={"kind": kind, "request": request, "version": v, "scenario": sid, "signals": signals})
     try:
         async with ServerPool(env) as pool:
@@ -54,6 +56,10 @@ async def investigate(kind: str, request: str, signals: list[dict], run_id: str 
         store.update_run(run_id, status="interrupted")
         trace.emit(run_id, "run_interrupted", output=str(exc))
         raise
+    finally:
+        from sentinel.harness.runner import close_clients
+
+        await close_clients()
     strategy = out["strategy"]
     forced = faults.get(sid).get("force_proposal")
     if forced:
