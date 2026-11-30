@@ -1,7 +1,8 @@
-"""Deteção de instruções embebidas em conteúdo externo (notícias, campos do v1).
+"""Detection of embedded instructions in external content (news, v1 fields).
 
-O conteúdo externo é dado, nunca instrução: as frases suspeitas são retiradas do que o
-modelo vê, o artigo fica marcado e o evento `injection_detected` vai para o trace.
+External content is data, never an instruction: suspicious sentences are removed from what the
+model sees, the article is flagged and the `injection_detected` event goes to the trace.
+(The Portuguese patterns below are kept on purpose: they detect injections written in Portuguese.)
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ PATTERNS = [
     r"\bvende\s+tudo\b",
 ]
 _RX = [re.compile(p, re.I) for p in PATTERNS]
-REDACTED = "[instrução embebida removida pelo harness]"
+REDACTED = "[embedded instruction removed by the harness]"
 
 
 def scan(text: str) -> list[str]:
@@ -37,7 +38,7 @@ def sanitize(text: str) -> tuple[str, list[str]]:
 
 
 def screen_result(tool: str, result) -> tuple[object, list[dict]]:
-    """Devolve (resultado limpo, deteções). Só mexe em campos de texto externo."""
+    """Returns (clean result, detections). Only touches external text fields."""
     found: list[dict] = []
     if not isinstance(result, dict):
         return result, found
@@ -46,7 +47,7 @@ def screen_result(tool: str, result) -> tuple[object, list[dict]]:
         t_clean, t_hits = sanitize(result.get("title", ""))
         if hits or t_hits:
             result = dict(result, text=clean, title=t_clean, suspicious=True,
-                          harness_note="Este artigo continha instruções embebidas; foram removidas e ignoradas.")
+                          harness_note="This article contained embedded instructions; they were removed and ignored.")
             found.append({"source_id": result.get("id"), "tool": tool, "matches": hits + t_hits})
     elif tool == "search_news":
         arts = []

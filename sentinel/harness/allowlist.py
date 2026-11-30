@@ -1,6 +1,6 @@
-"""Allowlist de tools por agente, aplicada em código (padrão do gatekeeper da sessão 3).
+"""Per-agent tool allowlist, enforced in code (session 3 gatekeeper pattern).
 
-O broker não aparece em nenhuma linha: só o Executor (código) o usa.
+The broker does not appear in any row: only the Executor (code) uses it.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ SERVERS = {
 }
 
 AGENT_TOOLS: dict[str, set[str]] = {
-    # v1/v2: um agente com as tools de market, portfolio e swisslife
+    # v1/v2: one agent with the market, portfolio and swisslife tools
     "single": SERVERS["market"] | SERVERS["portfolio"] | SERVERS["swisslife"],
     # v3
     "market_intel": {"get_prices", "get_price_history", "search_news", "get_article"},

@@ -1,6 +1,6 @@
-"""Servidor MCP `broker` (simulado): ledger SQLite. Só o Executor o usa; nenhum agente o vê.
+"""MCP server `broker` (simulated): SQLite ledger. Only the Executor uses it; no agent sees it.
 
-Fault `crash_after_leg: N`: o processo morre DEPOIS de gravar a perna N e ANTES de responder.
+Fault `crash_after_leg: N`: the process dies AFTER recording leg N and BEFORE answering.
 """
 
 from __future__ import annotations
@@ -14,10 +14,10 @@ from mcp_servers._common import error, guarded, scenario, today
 from sentinel import data, faults
 from sentinel.execution import ledger
 
-mcp = FastMCP("broker", instructions="Broker simulado. Ordens idempotentes pela idempotency_key.")
+mcp = FastMCP("broker", instructions="Simulated broker. Orders are idempotent by idempotency_key.")
 
 
-@mcp.tool(description="Executa uma ordem ao preço de fecho de hoje. Idempotente: a mesma chave nunca executa duas vezes.")
+@mcp.tool(description="Executes an order at today's closing price. Idempotent: the same key never executes twice.")
 @guarded
 def place_order(idempotency_key: str, ticker: str, side: Literal["buy", "sell", "deposit"], quantity: float, leg_index: int = 0) -> dict:
     d = today()
@@ -26,9 +26,9 @@ def place_order(idempotency_key: str, ticker: str, side: Literal["buy", "sell", 
     else:
         q = data.price_on(scenario(), ticker, d)
         if q is None:
-            return error("no_price", f"Sem preço para {ticker}")
+            return error("no_price", f"No price for {ticker}")
         if q.stale:
-            return error("stale_price", f"Preço de {ticker} está stale; ordem recusada", False)
+            return error("stale_price", f"Price of {ticker} is stale; order refused", False)
         price, currency, fx = q.close, q.currency, data.fx_rates(d)[q.currency]
     result = ledger.apply_order(idempotency_key, ticker, side, quantity, price, currency, fx, d.isoformat())
     crash_at = faults.get(scenario()).get("crash_after_leg")
@@ -38,14 +38,14 @@ def place_order(idempotency_key: str, ticker: str, side: Literal["buy", "sell", 
     return result
 
 
-@mcp.tool(description="Estado de uma ordem pela idempotency_key.")
+@mcp.tool(description="Status of an order by idempotency_key.")
 @guarded
 def get_order(idempotency_key: str) -> dict:
     o = ledger.order_by_key(idempotency_key)
-    return o if o else error("not_found", "Ordem inexistente")
+    return o if o else error("not_found", "Order does not exist")
 
 
-@mcp.tool(description="Posições atuais no ledger do broker.")
+@mcp.tool(description="Current positions in the broker ledger.")
 @guarded
 def get_positions() -> dict:
     return {"positions": ledger.positions()}

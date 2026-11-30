@@ -1,5 +1,5 @@
-"""`sentinel resume <run_id>`: recarrega, revalida aprovação e política, reconcilia com o ledger
-do broker (fonte de verdade, não o checkpoint) e continua só os passos em falta."""
+"""`sentinel resume <run_id>`: reloads, re-validates approval and policy, reconciles with the broker
+ledger (source of truth, not the checkpoint) and continues only the missing steps."""
 
 from __future__ import annotations
 
@@ -25,12 +25,12 @@ async def resume(run_id: str) -> dict:
         p = ActionProposal.model_validate(item["payload"])
         reasons = []
         if approval["approved_on"] != today:
-            reasons.append(f"a aprovação de {approval['approved_on']} só vale nesse dia (hoje: {today})")
+            reasons.append(f"the approval from {approval['approved_on']} is only valid on that day (today: {today})")
         if approval["proposal_hash"] != p.proposal_hash or proposal_hash(p) != p.proposal_hash:
-            reasons.append("hash da proposta diferente do aprovado")
+            reasons.append("proposal hash differs from the approved one")
         if p.expires_on < today:
-            reasons.append("proposta expirada")
-        # Reconciliação com o ledger (fonte de verdade)
+            reasons.append("proposal expired")
+        # Reconciliation with the ledger (source of truth)
         status = {}
         for idx in range(len(p.legs)):
             o = ledger.order_by_key(leg_key(p.proposal_id, p.proposal_hash, idx))
@@ -44,7 +44,7 @@ async def resume(run_id: str) -> dict:
         snap = build_snapshot(data.current_scenario(), clock.today())
         drift, drifts = max_price_drift(ActionProposal.model_validate({**p.model_dump(), "prices": approval["prices_snapshot"]}), snap)
         if drift > snap.policy.limits.max_price_drift:
-            reasons.append(f"o preço mexeu {drift:.1%} desde a aprovação")
+            reasons.append(f"the price moved {drift:.1%} since the approval")
         decision = engine.check(p, snap, set(), legs_subset=remaining)
         trace.emit(run_id, "policy_decision", output=decision.as_dict(), stage="resume")
         if decision.decision == engine.REJECT:

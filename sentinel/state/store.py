@@ -1,9 +1,9 @@
-"""Estado operacional do Sentinel em SQLite (state/sentinel.sqlite).
+"""Sentinel's operational state in SQLite (state/sentinel.sqlite).
 
-- runs / steps: um checkpoint por passo (plano, especialistas, proposta, aprovação, pernas);
-- inbox: relatórios e propostas para aprovação assíncrona;
-- approvals e legs: aprovação e estado local de cada perna (o ledger do broker é a verdade);
-- memories: memória entre execuções (ver sentinel/memory).
+- runs / steps: one checkpoint per step (plan, specialists, proposal, approval, legs);
+- inbox: reports and proposals for asynchronous approval;
+- approvals and legs: approval and local state of each leg (the broker ledger is the truth);
+- memories: memory across runs (see sentinel/memory).
 """
 
 from __future__ import annotations

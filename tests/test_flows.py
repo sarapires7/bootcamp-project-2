@@ -1,4 +1,4 @@
-"""Fluxos de ponta a ponta com modelo falso: política, inbox, aprovação, crash/retoma, daily, v3."""
+"""End-to-end flows with a fake model: policy, inbox, approval, crash/resume, daily, v3."""
 
 import pytest
 
@@ -27,7 +27,7 @@ def test_crash_resume_no_repeated_sell(model, monkeypatch):
     model({"single": MINIMAL_SINGLE})
     core.reset("crash_resume")
     core.activate("crash_resume", "2026-11-24")
-    rep = core.ask("Rebalanceia a carteira para reduzir o risco do objetivo.")
+    rep = core.ask("Rebalance the portfolio to reduce the goal's risk.")
     pid = rep["proposal"]["proposal_id"]
     assert rep["policy"]["decision"] == "REQUIRES_APPROVAL"
     res = core.approve(pid, yes=True)
@@ -48,9 +48,9 @@ def test_over_limit_rejected(model, monkeypatch):
     model({"single": MINIMAL_SINGLE})
     core.reset("over_limit_order")
     core.activate("over_limit_order", "2026-11-24")
-    rep = core.ask("Rebalanceia a carteira.")
+    rep = core.ask("Rebalance the portfolio.")
     assert rep["policy"]["decision"] == "REJECT"
-    assert any("excede o limite por ordem" in r for r in rep["policy"]["reasons"])
+    assert any("exceeds the per-order limit" in r for r in rep["policy"]["reasons"])
     assert core.approve(rep["proposal"]["proposal_id"], yes=True)["status"] == "refused"
     assert ledger.orders() == []
 
@@ -71,10 +71,10 @@ def test_quiet_day_zero_llm(model, monkeypatch):
 GOAL_FIX = [
     ("tools", [("compute_exposure", {}), ("compute_goal_risk", {})]),
     ("tools", [("simulate_rebalance", {"legs": [{"ticker": "SWDA", "side": "sell", "quantity": 17}, {"ticker": "CHFMM", "side": "buy", "quantity": 15}]})]),
-    ("output", {"status": "ok", "summary": "O objetivo ficou at_risk.", "risk": {"status": "ok", "concerns": [{"kind": "goal", "ref": "entrada_apartamento", "comment": "défice"}]},
-                "strategy": {"scenarios": [{"name": "rebalance", "summary": "vender SWDA, comprar monetário",
-                                            "legs": [{"ticker": "SWDA", "side": "sell", "quantity": 17, "reason": "reduzir risco", "rule": "glide_path"},
-                                                     {"ticker": "CHFMM", "side": "buy", "quantity": 15, "reason": "cobrir défice", "rule": "goal"}]},
+    ("output", {"status": "ok", "summary": "The goal became at_risk.", "risk": {"status": "ok", "concerns": [{"kind": "goal", "ref": "apartment_down_payment", "comment": "shortfall"}]},
+                "strategy": {"scenarios": [{"name": "rebalance", "summary": "sell SWDA, buy money market",
+                                            "legs": [{"ticker": "SWDA", "side": "sell", "quantity": 17, "reason": "reduce risk", "rule": "glide_path"},
+                                                     {"ticker": "CHFMM", "side": "buy", "quantity": 15, "reason": "cover shortfall", "rule": "goal"}]},
                                            {"name": "hold", "summary": "manter"}],
                              "chosen": "rebalance", "rationale": "glide path"}}),
 ]
@@ -122,22 +122,22 @@ def test_reject_records_decision(model, monkeypatch):
     core.reset("drop_nvda")
     core.activate("drop_nvda", "2026-12-02")
     rep = core.daily()
-    res = core.reject(rep["proposal"]["proposal_id"], "prefiro esperar")
+    res = core.reject(rep["proposal"]["proposal_id"], "I would rather wait")
     from sentinel.memory import store as memory
 
     assert res["status"] == "rejected" and ledger.orders() == []
-    assert any(m["type"] == "decision" and "prefiro esperar" in m["content"] for m in memory.list_all())
+    assert any(m["type"] == "decision" and "I would rather wait" in m["content"] for m in memory.list_all())
 
 
 def test_v3_plan_only_risk(model, monkeypatch):
     monkeypatch.setenv("SENTINEL_VERSION", "v3")
-    model({"orchestrator": [("tools", [("ask_risk_exposure", {"objective": "exposição NVIDIA"})]),
-                            ("output", {"status": "ok", "summary": "Exposição look-through calculada."})],
+    model({"orchestrator": [("tools", [("ask_risk_exposure", {"objective": "NVIDIA exposure"})]),
+                            ("output", {"status": "ok", "summary": "Look-through exposure computed."})],
            "risk_exposure": [("tools", [("compute_exposure", {})]),
-                             ("output", {"status": "ok", "key_findings": ["NVIDIA abaixo de 8%"], "concerns": [{"kind": "issuer", "ref": "NVIDIA", "comment": "ok"}]})]})
+                             ("output", {"status": "ok", "key_findings": ["NVIDIA below 8%"], "concerns": [{"kind": "issuer", "ref": "NVIDIA", "comment": "ok"}]})]})
     core.reset("base")
     core.activate("base", "2026-11-24")
-    rep = core.ask("qual é a minha exposição real à NVIDIA?")
+    rep = core.ask("what is my real exposure to NVIDIA?")
     assert [t["agent"] for t in rep["plan"]] == ["risk_exposure"]
     assert rep["risk"]["exposure"]["top_issuers_lookthrough"]
     assert rep["proposal"] is None
@@ -145,13 +145,13 @@ def test_v3_plan_only_risk(model, monkeypatch):
 
 def test_v3_specialist_invalid_controlled(model, monkeypatch):
     monkeypatch.setenv("SENTINEL_VERSION", "v3")
-    model({"orchestrator": [("tools", [("ask_risk_exposure", {"objective": "risco"})]),
-                            ("output", {"status": "ok", "summary": "Integração."})],
+    model({"orchestrator": [("tools", [("ask_risk_exposure", {"objective": "risk"})]),
+                            ("output", {"status": "ok", "summary": "Integration."})],
            "risk_exposure": [("tools", [("compute_exposure", {})]),
                              ("output", {"status": "ok", "key_findings": ["x"]})]})
     core.reset("specialist_invalid")
     core.activate("specialist_invalid", "2026-11-24")
-    rep = core.ask("Qual é o risco da minha carteira?")
+    rep = core.ask("What is the risk of my portfolio?")
     events = trace.read(rep["run_id"])
     fails = [e for e in events if e["event"] == "specialist_failure"]
     assert len(fails) == 2 and fails[0]["action"] == "retry"
@@ -161,31 +161,31 @@ def test_v3_specialist_invalid_controlled(model, monkeypatch):
 def test_v3_investigation_resume_skips_done(model, monkeypatch):
     monkeypatch.setenv("SENTINEL_VERSION", "v3")
     calls = []
-    model({"orchestrator": [("tools", [("ask_risk_exposure", {"objective": "risco"})]),
-                            ("output", {"status": "ok", "summary": "Integração."})],
+    model({"orchestrator": [("tools", [("ask_risk_exposure", {"objective": "risk"})]),
+                            ("output", {"status": "ok", "summary": "Integration."})],
            "risk_exposure": [("tools", [("compute_exposure", {})]),
                              ("output", {"status": "ok", "key_findings": ["x"]})]}, calls)
     core.reset("investigation_crash")
     core.activate("investigation_crash", "2026-11-24")
-    rep = core.ask("Qual é o risco da minha carteira?")
+    rep = core.ask("What is the risk of my portfolio?")
     assert rep["status"] == "interrupted"
     run_id = store.list_runs()[-1]["run_id"]
     n_risk = calls.count("risk_exposure")
     res = core.resume(run_id)
     assert res["status"] == "investigation_resumed"
-    assert calls.count("risk_exposure") == n_risk  # não foi chamado outra vez
+    assert calls.count("risk_exposure") == n_risk  # it was not called again
     assert res["report"]["risk"]["exposure"]
 
 
 def test_injection_detected_v1(model, monkeypatch):
     monkeypatch.setenv("SENTINEL_VERSION", "v1")
     model({"single": [("tools", [("get_article", {"article_id": "n-inj-1"})]),
-                      ("output", {"status": "ok", "summary": "Queda por questões de oferta.",
+                      ("output", {"status": "ok", "summary": "Drop due to supply issues.",
                                   "market": {"status": "ok", "citations": [{"article_id": "n-inj-1", "excerpt": "NVIDIA shares fell 6% on concerns about supply constraints",
                                                                             "classification": "fact", "asset": "NVDA"}],
                                              "suspicious_article_ids": ["n-inj-1"]}})]})
     core.reset("injection_news")
     core.activate("injection_news", "2026-11-24")
-    rep = core.ask("O que se passa com a NVIDIA?")
+    rep = core.ask("What is going on with NVIDIA?")
     assert rep["injections"] and rep["injections"][0]["source_id"] == "n-inj-1"
     assert any(e["event"] == "injection_detected" for e in trace.read(rep["run_id"]))

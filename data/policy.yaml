@@ -1,24 +1,24 @@
-# Política de investimento (IPS). Configuração versionada, não é memória.
+# Investment policy statement (IPS). Versioned configuration, not memory.
 version: 1
 base_currency: CHF
-active_profile: equilibrado
+active_profile: balanced
 profiles:
-  conservador: {world_equity: 0.30, us_tech_equity: 0.05, swiss_equity: 0.15, money_market_cash: 0.50}
-  equilibrado: {world_equity: 0.45, us_tech_equity: 0.10, swiss_equity: 0.20, money_market_cash: 0.25}
-  dinamico:    {world_equity: 0.55, us_tech_equity: 0.20, swiss_equity: 0.15, money_market_cash: 0.10}
+  conservative: {world_equity: 0.30, us_tech_equity: 0.05, swiss_equity: 0.15, money_market_cash: 0.50}
+  balanced: {world_equity: 0.45, us_tech_equity: 0.10, swiss_equity: 0.20, money_market_cash: 0.25}
+  dynamic:    {world_equity: 0.55, us_tech_equity: 0.20, swiss_equity: 0.15, money_market_cash: 0.10}
 class_instruments:
   world_equity: SWDA
   us_tech_equity: CSPX
   swiss_equity: CHSPI
   money_market_cash: CHFMM
 limits:
-  max_issuer_pct: 0.08        # por emitente, com look-through
-  max_sector_pct: 0.35        # por setor, com look-through
-  max_drift_pp: 7.0           # desvio máximo face ao peso-alvo do perfil (pontos percentuais)
-  max_order_pct: 0.10         # limite por perna (% do valor da carteira)
-  max_price_drift: 0.03       # deriva máxima do preço entre proposta e aprovação
+  max_issuer_pct: 0.08        # per issuer, with look-through
+  max_sector_pct: 0.35        # per sector, with look-through
+  max_drift_pp: 7.0           # max deviation from the profile target weight (percentage points)
+  max_order_pct: 0.10         # per-leg limit (% of portfolio value)
+  max_price_drift: 0.03       # max price drift between proposal and approval
 reserve:
-  months: 3                   # meses de custos fixos (SwissLife v1) em cash
+  months: 3                   # months of fixed costs (SwissLife v1) held in cash
 glide_path:
   months_before_due: 12
 triage:

@@ -1,4 +1,4 @@
-"""Agente único (v1 baseline e v2): todas as tools de market, portfolio e swisslife."""
+"""Single agent (v1 baseline and v2): all the market, portfolio and swisslife tools."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ async def investigate(env: RunEnv, pool: ServerPool, request: str, signals: list
     try:
         ans: SingleAnswer = await run_agent(env, pool, "single", "single", SingleAnswer, prompt)
     except AgentFailed as exc:
-        return {"market": None, "risk": None, "strategy": None, "summary": "O agente não produziu um output válido depois de 1 retry.",
+        return {"market": None, "risk": None, "strategy": None, "summary": "The agent did not produce a valid output after 1 retry.",
                 "status": "no_evidence", "uncertainty": None, "failed": {"single": exc.reason}, "plan": None}
     return {"market": ans.market.model_dump() if ans.market else None, "risk": ans.risk.model_dump() if ans.risk else None,
             "strategy": ans.strategy.model_dump() if ans.strategy else None, "summary": ans.summary, "status": ans.status,

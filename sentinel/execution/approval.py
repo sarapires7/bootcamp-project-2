@@ -1,4 +1,4 @@
-"""Aprovação humana (datas simuladas, granularidade ao dia) e revalidação antes de executar."""
+"""Human approval (simulated dates, day granularity) and re-validation before executing."""
 
 from __future__ import annotations
 
@@ -30,11 +30,11 @@ def _injected(run_id: str) -> set[str]:
 def revalidate(p: ActionProposal, item: dict, today: str) -> list[str]:
     errs = []
     if item["status"] != "pending":
-        errs.append(f"a proposta está {item['status']}")
+        errs.append(f"the proposal is {item['status']}")
     if p.expires_on < today:
-        errs.append(f"a proposta expirou a {p.expires_on}")
+        errs.append(f"the proposal expired on {p.expires_on}")
     if proposal_hash(p) != p.proposal_hash:
-        errs.append("hash da proposta não confere (proposta alterada)")
+        errs.append("proposal hash does not match (proposal was changed)")
     return errs
 
 
@@ -42,11 +42,11 @@ async def approve(proposal_id: str, yes: bool = False, confirm: Callable[[Action
     today = clock.today().isoformat()
     item, p = load_proposal(proposal_id)
     if not item:
-        return {"status": "not_found", "message": f"Proposta {proposal_id} não existe"}
+        return {"status": "not_found", "message": f"Proposal {proposal_id} does not exist"}
     run_id = p.run_id
     errs = revalidate(p, item, today)
     if errs:
-        if any("expirou" in e for e in errs) and item["status"] == "pending":
+        if any("expired" in e for e in errs) and item["status"] == "pending":
             store.update_inbox(proposal_id, status="expired")
         trace.emit(run_id, "approval", proposal_id=proposal_id, output={"status": "refused", "reasons": errs})
         return {"status": "refused", "reasons": errs}
@@ -54,7 +54,7 @@ async def approve(proposal_id: str, yes: bool = False, confirm: Callable[[Action
     try:
         snap = build_snapshot(sid, clock.today())
     except data.DataError as exc:
-        return {"status": "refused", "reasons": [f"sem preços atuais: {exc.error['message']}"]}
+        return {"status": "refused", "reasons": [f"no current prices: {exc.error['message']}"]}
     drift, drifts = max_price_drift(p, snap)
     if drift > snap.policy.limits.max_price_drift:
         newp = recalc_for_prices(p, snap)
@@ -67,7 +67,7 @@ async def approve(proposal_id: str, yes: bool = False, confirm: Callable[[Action
                            "new_hash": newp.proposal_hash, "policy": decision.as_dict()})
         return {"status": "recalculated", "max_drift": drift, "drifts": drifts, "old_hash": p.proposal_hash,
                 "new_hash": newp.proposal_hash, "proposal": newp.model_dump(), "policy": decision.as_dict(),
-                "message": "O preço mexeu mais do que max_price_drift: nenhuma ordem executada; a proposta foi recalculada e precisa de nova confirmação."}
+                "message": "The price moved more than max_price_drift: no order was executed; the proposal was recalculated and needs a new confirmation."}
     decision = engine.check(p, snap, _injected(run_id))
     trace.emit(run_id, "policy_decision", proposal_id=proposal_id, output=decision.as_dict(), stage="approval")
     if decision.decision == engine.REJECT:
@@ -82,7 +82,7 @@ async def approve(proposal_id: str, yes: bool = False, confirm: Callable[[Action
     store.checkpoint(run_id, "approval", {"approval_id": approval_id, "proposal_id": proposal_id, "proposal_hash": p.proposal_hash,
                                           "approved_on": today, "prices_snapshot": prices})
     memory.write("decision", {"proposal_id": proposal_id, "decision": "approved", "kind": p.kind,
-                              "legs": [f"{l.side} {l.quantity:g} {l.ticker}" for l in p.legs], "reason": "aprovada pelo utilizador"},
+                              "legs": [f"{l.side} {l.quantity:g} {l.ticker}" for l in p.legs], "reason": "approved by the user"},
                  clock.today(), asset=None, source="user")
     trace.emit(run_id, "approval", proposal_id=proposal_id, output={"status": "approved", "approval_id": approval_id,
                                                                      "proposal_hash": p.proposal_hash, "approved_on": today})
@@ -96,7 +96,7 @@ def reject(proposal_id: str, reason: str) -> dict:
     if not item:
         return {"status": "not_found"}
     if item["status"] != "pending":
-        return {"status": "refused", "reasons": [f"a proposta está {item['status']}"]}
+        return {"status": "refused", "reasons": [f"the proposal is {item['status']}"]}
     store.update_inbox(proposal_id, status="rejected", decision_reason=f"user: {reason}")
     mid = memory.write("decision", {"proposal_id": proposal_id, "decision": "rejected", "kind": p.kind,
                                     "legs": [f"{l.side} {l.quantity:g} {l.ticker}" for l in p.legs], "reason": reason},

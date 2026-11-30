@@ -1,7 +1,7 @@
-"""Risco dos objetivos com data (glide path da IPS). Determinístico, não é previsão.
+"""Risk of dated goals (IPS glide path). Deterministic, not a forecast.
 
-Nos `months_before_due` meses antes da data, a fração máxima do objetivo em ativos de risco
-desce linearmente de 100% (a 12 meses) até 0% (no último mês). Antes disso, não há limite.
+In the `months_before_due` months before the date, the maximum fraction of the goal in risk assets
+falls linearly from 100% (at 12 months) to 0% (in the last month). Before that, there is no limit.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ def max_risk_fraction(today: date, due: date, window_months: int = 12) -> float:
 
 def compute_goal_risk(goals, today: date, cash_chf: float, money_market_chf: float, reserve_required_chf: float,
                       window_months: int = 12) -> dict:
-    """Afetação: 1) a reserva usa primeiro o cash; 2) o resto seguro vai aos objetivos por prioridade."""
+    """Allocation: 1) the reserve uses the cash first; 2) the remaining safe assets go to the goals by priority."""
     cash_for_goals = max(cash_chf - reserve_required_chf, 0.0)
     safe_available = cash_for_goals + money_market_chf
     remaining = safe_available

@@ -1,4 +1,4 @@
-"""Fluxos de alto nível: investigação (ask/daily), proposta, política e inbox."""
+"""High-level flows: investigation (ask/daily), proposal, policy and inbox."""
 
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ async def investigate(kind: str, request: str, signals: list[dict], run_id: str 
                            contribution_plan=rec.last("plan_contribution"), reserve_related=reserve_related)
         except data.DataError as exc:
             p = None
-            report["missing"].append({"part": "proposal", "reason": f"sem preços para construir a proposta: {exc.error['message']}"})
+            report["missing"].append({"part": "proposal", "reason": f"no prices to build the proposal: {exc.error['message']}"})
         if p:
             report["proposal"] = p.model_dump()
             decision = engine.check(p, snap, rec.injected_ids())
@@ -108,7 +108,7 @@ async def ask(request: str) -> dict:
 async def daily() -> dict:
     v = config.version()
     if not config.features(v)["daily"]:
-        raise RuntimeError(f"O check diário só existe a partir da v2 (versão atual: {v}).")
+        raise RuntimeError(f"The daily check only exists from v2 onwards (current version: {v}).")
     sid, today = data.current_scenario(), clock.today()
     run_id = store.new_id("run")
     store.create_run(run_id, "daily", v, sid, today.isoformat(), "daily")
@@ -124,16 +124,16 @@ async def daily() -> dict:
     trace.emit(run_id, "triage", output=[s.model_dump() for s in signals], purged_reported_signals=purged)
     if not active:
         report = {"run_id": run_id, "version": v, "scenario": sid, "date": today.isoformat(), "status": "quiet",
-                  "summary": "Nada a reportar: sem sinais novos.", "signals": [s.model_dump() for s in signals],
+                  "summary": "Nothing to report: no new signals.", "signals": [s.model_dump() for s in signals],
                   "triage_state": state, "proposal": None, "policy": None,
                   "usage": {"model": config.model_name(), "llm_calls": 0, "requests": 0, "input_tokens": 0, "output_tokens": 0,
                             "tool_calls": 0, "memory_tokens": 0, "cost_usd": 0.0, "per_agent": {}},
                   "latency_s": round(clock.perf() - t0, 2)}
         store.update_run(run_id, status="quiet", report=report)
-        trace.emit(run_id, "quiet", output="nada a reportar (0 chamadas ao LLM)")
+        trace.emit(run_id, "quiet", output="nothing to report (0 LLM calls)")
         return report
     dedup_mod.remember(active, today)
-    request = f"Check diário de {today.isoformat()}: investiga os sinais novos e verifica se o plano ainda é cumprido."
+    request = f"Daily check for {today.isoformat()}: investigate the new signals and check whether the plan is still being followed."
     report = await investigate("daily", request, [s.model_dump() for s in active], run_id=run_id)
     report["suppressed_signals"] = [s.model_dump() for s in signals if s.suppressed]
     report["triage_state"] = state

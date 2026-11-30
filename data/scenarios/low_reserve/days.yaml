@@ -1,5 +1,5 @@
 id: low_reserve
-description: 'Contrato novo (leasing) no v1: reserva abaixo da IPS.'
+description: 'New contract (leasing) in v1: reserve below the IPS.'
 days:
 - '2026-11-24'
 default_date: '2026-11-24'

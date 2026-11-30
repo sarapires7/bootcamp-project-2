@@ -1,5 +1,5 @@
 id: base
-description: Mercado calmo; serve os pedidos ad-hoc.
+description: Calm market; used for ad-hoc requests.
 days:
 - '2026-11-24'
 - '2026-12-03'

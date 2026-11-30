@@ -1,18 +1,18 @@
-"""Valorização e look-through dos ETFs (emitente e setor)."""
+"""Valuation and ETF look-through (issuer and sector)."""
 
 from __future__ import annotations
 
 from sentinel.calc.snapshot import Snapshot
 
-OTHERS = "Outros"
+OTHERS = "Other"
 
 
 def value_positions(s: Snapshot) -> dict:
-    """Valoriza as posições suportadas em CHF. Unsupported e sem preço ficam de fora do total."""
+    """Values the supported positions in CHF. Unsupported and unpriced positions are left out of the total."""
     rows, unsupported, missing, stale = [], [], [], []
     for p in s.positions:
         if p.status == "unsupported" or p.ticker not in s.instruments:
-            unsupported.append({"ticker": p.ticker, "quantity": p.quantity, "reason": p.unsupported_reason or "fora da whitelist"})
+            unsupported.append({"ticker": p.ticker, "quantity": p.quantity, "reason": p.unsupported_reason or "outside the whitelist"})
             continue
         px = s.price_chf(p.ticker)
         if px is None:
@@ -33,7 +33,7 @@ def value_positions(s: Snapshot) -> dict:
 
 
 def lookthrough(s: Snapshot, valued: dict) -> tuple[dict, dict]:
-    """Devolve (emitentes, setores) com valores em CHF; os ETFs são abertos pelas holdings."""
+    """Returns (issuers, sectors) with values in CHF; the ETFs are opened through their holdings."""
     issuers: dict[str, dict] = {}
     sectors: dict[str, float] = {}
 
@@ -55,6 +55,6 @@ def lookthrough(s: Snapshot, valued: dict) -> tuple[dict, dict]:
         else:
             if inst.issuer:
                 add_issuer(inst.issuer, r["value_chf"], None)
-            sector = inst.sector or "Outros (não classificado)"
+            sector = inst.sector or "Other (unclassified)"
             sectors[sector] = sectors.get(sector, 0.0) + r["value_chf"]
     return issuers, sectors

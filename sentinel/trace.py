@@ -1,4 +1,4 @@
-"""Traces JSONL: um ficheiro por run em traces/<run_id>.jsonl, um evento por passo."""
+"""JSONL traces: one file per run in traces/<run_id>.jsonl, one event per step."""
 
 from __future__ import annotations
 

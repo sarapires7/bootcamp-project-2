@@ -1,4 +1,4 @@
-"""Fachada síncrona usada pela CLI e pelo runner de evals."""
+"""Synchronous facade used by the CLI and by the eval runner."""
 
 from __future__ import annotations
 

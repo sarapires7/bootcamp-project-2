@@ -1,9 +1,9 @@
-"""Conversão cambial para CHF."""
+"""Currency conversion to CHF."""
 
 from __future__ import annotations
 
 
 def to_chf(amount: float, currency: str, fx: dict[str, float]) -> float:
     if currency not in fx:
-        raise ValueError(f"Sem taxa de câmbio para {currency}")
+        raise ValueError(f"No FX rate for {currency}")
     return amount * fx[currency]

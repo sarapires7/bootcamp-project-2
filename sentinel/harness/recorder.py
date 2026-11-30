@@ -1,4 +1,4 @@
-"""Registo de uma execução: chamadas a tools (input/output), uso de tokens por agente, injeções e falhas."""
+"""Record of a run: tool calls (input/output), token usage per agent, injections and failures."""
 
 from __future__ import annotations
 

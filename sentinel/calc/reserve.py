@@ -1,4 +1,4 @@
-"""Reserva mínima em cash a partir dos custos fixos dos contratos ativos (SwissLife v1)."""
+"""Minimum cash reserve from the fixed costs of the active contracts (SwissLife v1)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ def compute_reserve(fixed_costs: list[FixedCost], months: float, cash_chf: float
     for c in fixed_costs:
         if c.missing or c.monthly_cost_amount is None:
             missing.append({"doc_id": c.doc_id, "provider": c.provider, "contract_type": c.contract_type,
-                            "reason": "monthly_cost_amount é NULL no v1; não é estimado"})
+                            "reason": "monthly_cost_amount is NULL in v1; it is not estimated"})
             continue
         chf = to_chf(c.monthly_cost_amount, c.currency or "CHF", fx)
         known += chf

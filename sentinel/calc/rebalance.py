@@ -1,4 +1,4 @@
-"""Simulação de ordens (rebalance): aplica pernas a uma cópia da carteira e compara antes/depois."""
+"""Order simulation (rebalance): applies legs to a copy of the portfolio and compares before/after."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from sentinel.schemas.domain import Position
 
 
 def apply_legs(s: Snapshot, legs: list[dict], contribution_chf: float = 0.0) -> tuple[list[Position], list[str], list[dict]]:
-    """Vendas antes das compras. Devolve (novas posições, erros, pernas valorizadas)."""
+    """Sells before buys. Returns (new positions, errors, valued legs)."""
     pos = {p.ticker: p.model_copy() for p in s.positions}
     errors, valued = [], []
     cash = pos.get("CASH_CHF") or Position(ticker="CASH_CHF", quantity=0.0, currency="CHF")
@@ -21,11 +21,11 @@ def apply_legs(s: Snapshot, legs: list[dict], contribution_chf: float = 0.0) -> 
         if side == "deposit":
             continue
         if t not in s.instruments:
-            errors.append(f"perna {idx}: {t} não existe nos dados")
+            errors.append(f"leg {idx}: {t} does not exist in the data")
             continue
         px = s.price_chf(t)
         if px is None:
-            errors.append(f"perna {idx}: {t} sem preço")
+            errors.append(f"leg {idx}: {t} has no price")
             continue
         value = round(qty * px, 2)
         valued.append({"index": idx, "ticker": t, "side": side, "quantity": qty, "price_chf": round(px, 4),
@@ -34,7 +34,7 @@ def apply_legs(s: Snapshot, legs: list[dict], contribution_chf: float = 0.0) -> 
         held = pos.get(t)
         if side == "sell":
             if held is None or qty > held.quantity + 1e-9:
-                errors.append(f"perna {idx}: venda de {qty:g} {t} maior do que a posição ({held.quantity if held else 0:g})")
+                errors.append(f"leg {idx}: sale of {qty:g} {t} larger than the position ({held.quantity if held else 0:g})")
                 continue
             held.quantity -= qty
             cash.quantity += value
@@ -45,7 +45,7 @@ def apply_legs(s: Snapshot, legs: list[dict], contribution_chf: float = 0.0) -> 
             held.quantity += qty
             cash.quantity -= value
     if cash.quantity < -0.01:
-        errors.append(f"cash ficaria negativo ({cash.quantity:.2f} CHF)")
+        errors.append(f"cash would become negative ({cash.quantity:.2f} CHF)")
     valued.sort(key=lambda v: v["index"])
     return [p for p in pos.values() if p.quantity > 1e-9 or p.ticker == "CASH_CHF"], errors, valued
 

@@ -1,4 +1,4 @@
-"""Faults por cenário (faults.yaml). Injetadas nos servidores e no harness."""
+"""Per-scenario faults (faults.yaml). Injected into the servers and the harness."""
 
 from __future__ import annotations
 
@@ -25,9 +25,9 @@ def get(scenario: str) -> dict:
 def tool_error(scenario: str, tool: str) -> dict | None:
     f = _load(scenario)
     if tool in (f.get("tool_unavailable") or []):
-        return {"error_code": "unavailable", "message": f"{tool} indisponível (fault do cenário)", "retryable": True}
+        return {"error_code": "unavailable", "message": f"{tool} unavailable (scenario fault)", "retryable": True}
     if tool in (f.get("tool_timeout") or []):
-        return {"error_code": "timeout", "message": f"{tool} excedeu o tempo limite (fault do cenário)", "retryable": True}
+        return {"error_code": "timeout", "message": f"{tool} timed out (scenario fault)", "retryable": True}
     return None
 
 
@@ -40,7 +40,7 @@ def _fired_path():
 
 
 def fire_once(name: str) -> bool:
-    """Devolve True só na primeira vez (por estado) que a fault dispara."""
+    """Returns True only the first time (per state) the fault fires."""
     path = _fired_path()
     fired = json.loads(path.read_text()) if path.is_file() else []
     if name in fired:

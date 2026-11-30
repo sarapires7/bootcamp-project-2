@@ -1,4 +1,4 @@
-"""Constrói a fotografia (Snapshot) do dia a partir do ledger do broker e dos dados do cenário."""
+"""Builds the day's Snapshot from the broker ledger and the scenario data."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def current_positions() -> list[Position]:
 
 
 def build_snapshot(sid: str, d: date, positions: list[Position] | None = None, with_costs: bool = True) -> Snapshot:
-    """Pode levantar data.DataError (ex.: feed de preços indisponível)."""
+    """May raise data.DataError (e.g. price feed unavailable)."""
     positions = positions if positions is not None else current_positions()
     policy = data.load_policy()
     tickers = sorted({p.ticker for p in positions} | set(policy.whitelist))

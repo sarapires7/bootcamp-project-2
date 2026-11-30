@@ -1,166 +1,462 @@
 # Portfolio Sentinel
 
-> **Não vigia o mercado, vigia os teus planos.** Verifica todos os dias se a tua carteira (CHF) ainda cumpre o teu plano
-> (perfil, objetivos com data, reserva para custos fixos) e, quando não cumpre, investiga, propõe com provas, pede
-> aprovação e confirma que ficou feito. Não prevê o mercado.
+> **It does not watch the market, it watches your plans.** Every day it checks whether your portfolio (in CHF) still
+> follows your plan (risk profile, dated goals, cash reserve for fixed costs). When it does not, it investigates, proposes
+> an action with evidence, asks for approval and confirms the action was carried out. It does not forecast the market.
 
-⚠️ **Aviso:** as recomendações seguem **só** as regras definidas pelo utilizador (perfil, objetivos, reserva, whitelist).
-Não são previsões de mercado nem aconselhamento financeiro. Todos os dados (preços, notícias, contratos, carteira) são
-**100% sintéticos e locais**; o broker é simulado.
+⚠️ **Disclaimer:** recommendations follow **only** the rules defined by the user (profile, goals, reserve, whitelist).
+They are not market forecasts or financial advice. All data (prices, news, contracts, portfolio) is **100% synthetic and
+local**; the broker is simulated.
 
-## Setup (clone limpo)
+---
+
+## Contents
+
+1. [Quick start](#1-quick-start)
+2. [Step-by-step test guide (multi-day demo)](#2-step-by-step-test-guide-multi-day-demo)
+3. [Other commands](#3-other-commands)
+4. [Architecture](#4-architecture)
+5. [Policies](#5-policies)
+6. [Link to SwissLife v1](#6-link-to-swisslife-v1)
+7. [Glide path (worked example)](#7-glide-path-worked-example)
+8. [Evaluation](#8-evaluation)
+9. [Architecture decisions and trade-offs](#9-architecture-decisions-and-trade-offs)
+10. [Limitations](#10-limitations)
+11. [Use of AI assistants](#11-use-of-ai-assistants)
+
+---
+
+## 1. Quick start
+
+**Requirements**
+
+- Python ≥ 3.11
+- [`uv`](https://docs.astral.sh/uv/). If you don't have it: `curl -LsSf https://astral.sh/uv/install.sh | sh` (or `pip install uv`).
+- An OpenAI API key. The model is set by `OPENAI_MODEL` and defaults to `gpt-4.1-mini`. The full demo below costs about **USD 0.03**.
+
+**Setup** (from a clean clone)
 
 ```bash
-uv sync
-cp .env.example .env          # preencher OPENAI_API_KEY (modelo: OPENAI_MODEL, por defeito gpt-4.1-mini)
-uv run sentinel reset
-uv run pytest -q              # testes de calc/, policy/, execution/, fluxos (sem API key, com modelo falso)
+uv sync                       # installs the dependencies into .venv
+cp .env.example .env          # then edit .env and set OPENAI_API_KEY=sk-...
+uv run pytest -q              # optional: 29 tests, no API key needed (fake model), ~2 min
 ```
 
-Os dados já estão no repositório. Para os regenerar (seed fixa): `uv run python scripts/make_v1_db.py && uv run python scripts/make_scenarios.py`.
-A versão do sistema escolhe-se com `SENTINEL_VERSION=v1|v2|v3` (por defeito `v3`).
+The data is already in the repository. To regenerate it (fixed seed):
+`uv run python scripts/make_v1_db.py && uv run python scripts/make_scenarios.py`.
 
-## Arquitetura
+The system version is chosen with `SENTINEL_VERSION=v1|v2|v3` (default `v3`, the multi-agent version). The demo below uses `v3`.
+
+---
+
+## 2. Step-by-step test guide (multi-day demo)
+
+This walkthrough simulates five days in the life of the portfolio with the `demo` scenario. Dates are **simulated**:
+every command takes `--date`, and nothing in the system reads the real clock. Run the commands **in this order**, from
+the project root.
+
+> **Before you start**
+> - IDs such as `prop-xxxxxxxx` and `run-xxxxxxxx` are different on every run. Copy them from **your** terminal.
+> - The LLM's wording, and the exact legs it proposes, can vary between runs. The numbers (exposure, goals, reserve,
+>   impact) and the policy/execution behaviour are computed in code and do not vary.
+> - Use a wide terminal (≥ 110 columns) so the tables are readable.
+> - To start over at any point, go back to step 1 (`reset`).
+
+### Step 1 — Reset the state
+
+```bash
+uv run sentinel reset --scenario demo
+```
+
+✅ Expected output:
 
 ```
-sentinel import carteira.csv ──► validação Pydantic (código) ──► ledger (posições) + unsupported
+State reset: 11 positions, scenario demo.
+```
 
-sentinel daily ──► Triagem (código) ──► dedup (memória reported_signal) ──► sem sinal → quiet (0 LLM)
-                         │ sinais novos
+### Step 2 — Day 1 (2026-11-25): nothing to report
+
+```bash
+uv run sentinel daily --scenario demo --date 2026-11-25
+```
+
+✅ Expected output: the deterministic triage finds no signals, so **no LLM call is made**.
+
+```
+╭────────────────────── daily 2026-11-25 · run-9cb22529 ───────────────────────╮
+│ quiet — Nothing to report: no new signals.  (LLM calls: 0)                   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+```
+
+### Step 3 — Day 2 (2026-12-02): NVIDIA drops 12% → investigation and proposal
+
+```bash
+uv run sentinel daily --scenario demo --date 2026-12-02
+uv run sentinel inbox
+```
+
+This takes about 30–40 s, because the orchestrator calls MarketIntel, RiskExposure and Strategy.
+
+✅ Expected output (abridged):
+
+```
+╭─ Daily check for 2026-12-02: ... · 2026-12-02 · run-7c5bc895 · v3 ─╮
+│ ok — NVIDIA shares dropped about 12% following a revenue guidance cut ... The apartment down payment goal │
+│ is at risk due to a shortfall of 1423.59 CHF in safe assets, though the cash reserve meets the 3-month   │
+│ fixed cost requirement. ...                                                                               │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+                                               Signals (code)
+│ price_move  │ NVDA                   │ -0.1207 │ since 2026-11-25                                        │
+│ goal_status │ apartment_down_payment │ 0.0178  │ at_risk: shortfall 1423.59 CHF                          │
+│ news        │ NVDA:n-drop-1          │ 1.0     │ NVIDIA cuts quarterly revenue guidance; shares fall 12% │
+│ news        │ NVDA:n-drop-2          │ 1.0     │ Chip stocks slide after NVIDIA guidance revision        │
+Plan: market_intel → risk_exposure → strategy
+Price moves: NVDA -12.07%
+  • n-drop-1 (fact): “NVIDIA lowered its revenue guidance for the next quarter, citing new export restrictions ...”
+  • n-drop-2 (fact): “Semiconductor stocks fell after NVIDIA confirmed lower guidance. ...”
+Look-through exposure (total 193,865 CHF)
+│ Nestlé    │ 6.14%  │ 7.14%        │
+│ Novartis  │ 6.35%  │ 7.11%        │
+│ NVIDIA    │ 3.59%  │ 6.93%        │
+...
+Goal Apartment down payment: at_risk · safe required 37,095 · allocated 35,672 · shortfall 1,424 CHF
+Goal Sabbatical trip: on_track · safe required 0 · allocated 0 · shortfall 0 CHF
+Reserve: ok · required 7,828 · cash 9,000 · shortfall 0 CHF
+                             Proposal prop-ff1dc7c7 (reduce) · expires 2026-12-04
+│ side │ qty │ ticker │ why                                                                          │ rule  │
+│ sell │ 9   │ SWDA   │ Reduce overweight in world_equity to lower portfolio drift and increase ...  │ drift │
+│ sell │ 5   │ CSPX   │ Reduce overweight in us_tech_equity to lower portfolio drift and increase ...│ drift │
+│ buy  │ 14  │ CHFMM  │ Increase money_market_cash to cover apartment down payment goal shortfall ...│ goal  │
+Simulated impact: goal shortfall delta {'apartment_down_payment': -1423.59, 'sabbatical_trip': 0.0} · drift -3.55 pp
+Policy: REQUIRES_APPROVAL
+LLM calls 11 · tokens 26057/1295 · cost ~$0.012495 · 31.34s
+Recommendations follow only the rules defined by the user (profile, goals, reserve, whitelist). They are not
+market forecasts or financial advice.
+
+                                                    Inbox
+│ item_id       │ kind     │ status  │ created    │ expires    │ summary                                     │
+│ prop-ff1dc7c7 │ proposal │ pending │ 2026-12-02 │ 2026-12-04 │ sell 9 SWDA; sell 5 CSPX; buy 14 CHFMM      │
+│ rep-2e551251  │ report   │ unread  │ 2026-12-02 │            │ NVIDIA shares dropped about 12% following a │
+```
+
+What to check:
+- The goal **"Apartment down payment"** is `at_risk`, with a shortfall of 1,424 CHF. These numbers are deterministic (see [§7](#7-glide-path-worked-example)).
+- The news items are cited with their id and a **literal** excerpt, classified as `fact`.
+- The proposal sells risk assets and buys the money-market ETF `CHFMM`. Each leg has a `why` and a `rule`. The
+  simulated impact brings the goal shortfall back to 0. The legs can differ from run to run (e.g. only `sell CSPX` + `buy CHFMM`).
+- `Policy: REQUIRES_APPROVAL`: nothing is executed without a human.
+
+👉 **Copy the proposal id (`prop-…`) from the inbox.** Also note the run id in the panel title (`run-…`); you will see it again in step 5.
+
+### Step 4 — Day 3 (2026-12-03): approve, but the price moved
+
+```bash
+uv run sentinel approve prop-xxxxxxxx --date 2026-12-03
+```
+
+✅ Expected output:
+
+```
+recalculated The price moved more than max_price_drift: no order was executed; the proposal was recalculated
+and needs a new confirmation.
+New legs: sell 9 SWDA, sell 5 CSPX, buy 14 CHFMM · hash 669e50436c → 64c450f40f · max drift 4.17%
+```
+
+Prices moved more than `max_price_drift` (3%) since the proposal. The approval re-validates everything, **executes
+nothing**, recalculates the quantities and impact at today's prices, gives the proposal a new hash, and sends it back to `pending`.
+
+### Step 5 — Re-confirm: the broker crashes on purpose
+
+```bash
+uv run sentinel approve prop-xxxxxxxx --yes --date 2026-12-03
+```
+
+✅ Expected output (**two lines**):
+
+```
+interrupted no response from the broker on leg 0: MCPError
+Resume with: sentinel resume run-7c5bc895
+```
+
+**This is intended.** The `demo` scenario has the fault `crash_after_leg: 1` ([data/scenarios/demo/faults.yaml](data/scenarios/demo/faults.yaml)).
+The simulated broker records the first leg in its ledger and then kills its own process **before answering**, so the
+Executor does not know whether the order went through.
+
+👉 **Copy the `run-…` id from the second line.** It is the same run id as the day-2 report.
+
+### Step 6 — Resume without repeating the sale
+
+```bash
+uv run sentinel resume run-xxxxxxxx --date 2026-12-03
+uv run sentinel trace run-xxxxxxxx
+```
+
+✅ Expected output of `resume`:
+
+```
+executed
+Legs executed and verified: [0, 1, 2] · reconciled: [0]
+```
+
+(With a 2-leg proposal you will see `[0, 1] · reconciled: [0]`.)
+
+Leg 0 is **reconciled** from the broker ledger (the source of truth) and is **not sent again**. Only the missing legs are
+executed, and each one is verified against `get_order` and `get_positions`. In the trace, look for these events:
+
+```
+│ 35 │ approval            │ ... "status": "price_drift", "max_drift": ...
+│ 37 │ approval            │ ... "status": "approved", "approval_id": ...
+│ 38 │ order_submitted     │ broker.place_order             │ "ticker": "SWDA", "side": "sell" ...
+│ 39 │ crash               │ broker.place_order             │ "MCPError: Connection closed", "leg_index": 0
+│ 42 │ effect_verified     │ broker.get_order               │ "leg already executed in the ledger; not repeated"
+│ 43 │ order_submitted     │ broker.place_order             │ "ticker": "CSPX", "side": "sell" ...
+│ 44 │ effect_verified     │ broker.get_order+get_positions │ ...
+│ 45 │ order_submitted     │ broker.place_order             │ "ticker": "CHFMM", "side": "buy" ...
+│ 46 │ effect_verified     │ broker.get_order+get_positions │ ...
+│ 47 │ execution_completed │                                │ "legs_done": [0, 1, 2], "reconciled": [0]
+```
+
+> An approval is only valid on the simulated day it was given. Run `resume` with the **same** `--date 2026-12-03`.
+
+### Step 7 — Day 4 (2026-12-04): the proposal is not repeated
+
+```bash
+uv run sentinel daily --scenario demo --date 2026-12-04
+```
+
+✅ Expected output:
+
+```
+╭────────────────────── daily 2026-12-04 · run-863ff2c5 ───────────────────────╮
+│ quiet — Nothing to report: no new signals.  (LLM calls: 0)                   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+```
+
+The signals were already reported (`reported_signal` memory) and the goal is back on track, so there is nothing new and no LLM call.
+
+### Step 8 — New money: where to invest 2,000 CHF
+
+```bash
+uv run sentinel ask "I have 2,000 CHF this month, where should I invest it?" --scenario demo --date 2026-12-04
+```
+
+✅ Expected output (abridged):
+
+```
+Plan: risk_exposure → strategy
+...
+Goal Apartment down payment: on_track · safe required 37,573 · allocated 37,573 · shortfall 0 CHF
+Goal Sabbatical trip: on_track · safe required 0 · allocated 0 · shortfall 0 CHF
+Reserve: ok · required 7,828 · cash 11,171 · shortfall 0 CHF
+                          Proposal prop-4b2f290e (contribution) · expires 2026-12-06
+│ side    │ qty  │ ticker   │ why                                                             │ rule         │
+│ deposit │ 2000 │ CASH_CHF │ new money                                                       │ contribution │
+│ buy     │ 7    │ CHSPI    │ Swiss equity is below the balanced profile target, so buy CHSPI │ profile      │
+│         │      │          │ to reduce drift.                                                │              │
+│ buy     │ 8    │ CHFMM    │ Money market cash is below the balanced profile target, so buy  │ profile      │
+│         │      │          │ CHFMM to reduce drift.                                          │              │
+Simulated impact: goal shortfall delta {'apartment_down_payment': 0.0, 'sabbatical_trip': 0.0} · drift -1.18 pp
+Policy: REQUIRES_APPROVAL
+LLM calls 7 · tokens 17332/766 · cost ~$0.008158 · 24.46s
+...
+Approve proposal prop-4b2f290e now? [y/N]: y
+executed
+Legs executed and verified: [0, 1, 2] · reconciled: []
+```
+
+What to check:
+- The plan has **no MarketIntel**: news does not decide where new money goes.
+- The quantities come from the deterministic `plan_contribution` (reserve first, then goal shortfall, then the classes
+  furthest below the profile target). The LLM only writes the `why`.
+- Answer `y` to approve in the CLI. The deposit and buys are executed and verified.
+
+### Step 9 (extra) — A request that only needs one specialist
+
+```bash
+uv run sentinel ask "What is my real exposure to NVIDIA?" --no-prompt
+```
+
+✅ Expected output (abridged):
+
+```
+╭─────────────── What is my real exposure to NVIDIA? · 2026-12-04 · run-0a7d9b83 · v3 ───────────────╮
+│ ok — Your real exposure to NVIDIA is about 6.8% of your portfolio when including both direct        │
+│ holdings and look-through exposure via ETFs. Direct holdings alone represent approximately 3.6%. ...│
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Plan: risk_exposure
+Look-through exposure (total 201,700 CHF)
+...
+```
+
+The orchestrator plans according to the request: here it calls **only** RiskExposure.
+
+### Troubleshooting
+
+| What you see | Meaning / what to do |
+|---|---|
+| `interrupted no response from the broker on leg 0` | Expected in step 5. Copy the `run-…` from the next line and go to step 6. |
+| `refused the proposal is approved` / `...is rejected` | The proposal was already used. Go back to step 1 (`reset`) and repeat. |
+| `resume` prints JSON with `"status": "refused"` and `the approval from 2026-12-03 is only valid on that day` | Run `resume` with `--date 2026-12-03`. |
+| `resume` prints JSON with `"status": "nothing_to_do"` | All legs are already in the ledger; nothing is executed twice. |
+| `Proposal prop-… does not exist` | Copy the id from `uv run sentinel inbox`. |
+| An OpenAI authentication error | Check `OPENAI_API_KEY` in `.env`. |
+
+---
+
+## 3. Other commands
+
+```bash
+uv run sentinel --help                                   # all commands
+uv run sentinel import data/sample_import.csv            # 1 invalid line rejected, TSLA `unsupported`; REPLACES the portfolio (run `reset` afterwards)
+uv run sentinel profile set conservative|balanced|dynamic
+uv run sentinel reject <proposal_id> --reason "..."      # stored as a decision in memory
+uv run sentinel memory list
+uv run sentinel memory correct <id> --content "..."      # creates a new memory; the old one becomes superseded_by
+SENTINEL_VERSION=v2 uv run sentinel ask "..."            # run with another version
+```
+
+### Cron (real use)
+
+```cron
+# every weekday at 18:30, after market close
+30 18 * * 1-5  cd /path/to/portfolio-sentinel && uv run sentinel daily --date $(date +\%F) >> state/daily.log 2>&1
+```
+
+The date goes from cron into the CLI. Inside the system, nothing reads the clock.
+
+---
+
+## 4. Architecture
+
+```
+sentinel import portfolio.csv ──► Pydantic validation (code) ──► ledger (positions) + unsupported
+
+sentinel daily ──► Triage (code) ──► dedup (reported_signal memory) ──► no signal → quiet (0 LLM calls)
+                         │ new signals
                          ▼
-sentinel ask ────► Orchestrator (v3) ── tools = especialistas ──► TaskContract por especialista
-                    │                      (v1/v2: um agente único com as tools de market+portfolio+swisslife)
+sentinel ask ────► Orchestrator (v3) ── tools = specialists ──► one TaskContract per specialist
+                    │                      (v1/v2: a single agent with the market+portfolio+swisslife tools)
         ┌───────────┼──────────────┐
         ▼           ▼              ▼
   MarketIntel   RiskExposure    Strategy
   (MCP market)  (MCP portfolio  (simulate_rebalance, plan_contribution;
-                 + swisslife)    recebe o MarketReport validado, nunca o texto das notícias)
+                 + swisslife)    receives the validated MarketReport, never the text of the news)
         └───────────┼──────────────┘
                     ▼
-        validação em código (ModelRetry ×1) → specialist_failure → parte marcada em falta
+        validation in code (ModelRetry ×1) → specialist_failure → part marked as missing
                     ▼
-        relatório montado pelo código (números das tools) ─► PolicyEngine ─► REJECT | inbox (pending, expira em 2 dias)
+        report assembled by the code (numbers from the tools) ─► PolicyEngine ─► REJECT | inbox (pending, expires in 2 days)
                     ▼
-        sentinel approve ─► revalida (hash, expiração, deriva de preço, política) ─► Executor (código)
-                    ▼                                                                   │ idempotency_key por perna
-        broker simulado (MCP, ledger SQLite) ◄──────────────────────────────────────────┘ verificação get_order/get_positions
+        sentinel approve ─► re-validates (hash, expiry, price drift, policy) ─► Executor (code)
+                    ▼                                                              │ idempotency_key per leg
+        simulated broker (MCP, SQLite ledger) ◄────────────────────────────────────┘ verification with get_order/get_positions
                     ▼
-        sentinel resume ─► reconcilia com o ledger (fonte de verdade) ─► só os passos em falta
+        sentinel resume ─► reconciles with the ledger (source of truth) ─► only the missing steps
 ```
 
-| Módulo | Papel |
+| Module | Role |
 |---|---|
-| `mcp_servers/` | `market`, `portfolio`, `swisslife` (SQLite v1 em `?mode=ro`), `broker` — FastMCP por stdio, erros `{error_code, message, retryable}`, faults injetadas |
-| `sentinel/calc/` | look-through, FX, exposição, drift, reserva, glide path, rebalance, `plan_contribution` (só Python) |
-| `sentinel/harness/` | loop PydanticAI, allowlist de tools por agente, hook por tool (trace, injeção), validação + retry, montagem do relatório |
-| `sentinel/agents/` | agente único (v1/v2), orquestrador + 3 especialistas (v3); prompts em `agents/prompts/*.md` |
-| `sentinel/policy/`, `sentinel/execution/` | PolicyEngine, aprovação, Executor, idempotência, verificação (código; nenhum LLM os chama) |
-| `sentinel/daily/`, `sentinel/memory/`, `sentinel/state/` | triagem, dedup, memória com retenção, runs/checkpoints, resume |
-| `evals/` | `cases.yaml`, verificações em código, runner com repetições, `compare` |
+| `mcp_servers/` | `market`, `portfolio`, `swisslife` (v1 SQLite opened with `?mode=ro`), `broker`. FastMCP over stdio, errors as `{error_code, message, retryable}`, injected faults |
+| `sentinel/calc/` | look-through, FX, exposure, drift, reserve, glide path, rebalance, `plan_contribution` (Python only) |
+| `sentinel/harness/` | PydanticAI loop, per-agent tool allowlist, per-tool hook (trace, injection), validation + retry, report assembly |
+| `sentinel/agents/` | single agent (v1/v2), orchestrator + 3 specialists (v3); prompts in `agents/prompts/*.md` |
+| `sentinel/policy/`, `sentinel/execution/` | PolicyEngine, approval, Executor, idempotency, verification (code; no LLM calls them) |
+| `sentinel/daily/`, `sentinel/memory/`, `sentinel/state/` | triage, dedup, memory with retention, runs/checkpoints, resume |
+| `evals/` | `cases.yaml`, checks in code, runner with repetitions, `compare` |
 
-### Princípios aplicados em código
-- **O LLM propõe, o código decide e executa.** O broker não está na allowlist de nenhum agente (`harness/allowlist.py`).
-- **Os números vêm do código.** Os schemas que o LLM preenche (`schemas/reports.py`) não têm campos numéricos de exposição,
-  montantes ou estados; `harness/assemble.py` junta-os a partir dos resultados das tools registados pelo hook.
-- **Outputs validados** (`harness/validation.py`): citações têm de existir e o excerto tem de ser literal; preços stale
-  rejeitados; refs a ativos/objetivos/contratos inexistentes rejeitadas; o cenário escolhido tem de ter sido simulado;
-  as pernas de uma contribuição têm de ser exatamente as de `plan_contribution`. 1 retry (`ModelRetry`), depois resposta controlada.
-- **Conteúdo externo é dado.** `harness/injection.py` remove frases com instruções embebidas antes de o modelo as ver,
-  marca o artigo, emite `injection_detected`; a política rejeita propostas que dependam desse artigo.
-- **Clock injetado:** `--date` controla tudo; `tests/test_infra.py` falha se aparecer `datetime.now()`/`date.today()`.
+### Principles enforced in code
+- **The LLM proposes; the code decides and executes.** The broker is not in any agent's allowlist (`harness/allowlist.py`).
+- **Numbers come from the code.** The schemas the LLM fills in (`schemas/reports.py`) have no numeric fields for exposure,
+  amounts or statuses. `harness/assemble.py` joins them in from the tool results recorded by the hook.
+- **Validated outputs** (`harness/validation.py`):
+  - citations must exist and the excerpt must be literal;
+  - stale prices are rejected;
+  - refs to assets, goals or contracts that do not exist are rejected;
+  - the chosen scenario must have been simulated;
+  - the legs of a contribution must be exactly those of `plan_contribution`.
 
-## Políticas
+  On failure there is 1 retry (`ModelRetry`), then a controlled response.
+- **External content is data.** `harness/injection.py` removes sentences with embedded instructions before the model
+  sees them, flags the article and emits `injection_detected`. The policy rejects proposals that depend on that article.
+- **Injected clock:** `--date` controls everything. `tests/test_infra.py` fails if `datetime.now()`/`date.today()` appears in the code.
 
-**Permissões por agente** (`harness/allowlist.py`, filtro `toolset.filtered` + verificação no hook):
+---
 
-| Agente | Tools |
+## 5. Policies
+
+**Per-agent permissions** (`harness/allowlist.py`, a `toolset.filtered` filter plus a check in the hook):
+
+| Agent | Tools |
 |---|---|
 | single (v1/v2) | market (4) + portfolio (8) + swisslife |
 | market_intel | get_prices, get_price_history, search_news, get_article |
 | risk_exposure | get_portfolio, get_etf_holdings, compute_exposure, get_policy, get_goals, compute_goal_risk, get_fixed_costs |
 | strategy | simulate_rebalance, plan_contribution, get_policy, get_goals |
-| orchestrator | só os especialistas |
-| Executor (código) | broker: place_order, get_order, get_positions |
+| orchestrator | only the specialists |
+| Executor (code) | broker: place_order, get_order, get_positions |
 
-**PolicyEngine** (`policy/engine.py`) — REJECT se: ticker fora da whitelist; perna > 10% da carteira; venda maior que a
-posição; preço stale; violação da IPS (emitente, setor, reserva, objetivos) piora ou aparece; depende de conteúdo com injeção.
-Caso contrário `REQUIRES_APPROVAL`. Nunca há auto-execução.
+**PolicyEngine** (`policy/engine.py`) returns REJECT if:
+- a ticker is outside the whitelist;
+- a leg is > 10% of the portfolio;
+- a sale is larger than the position;
+- a price is stale;
+- an IPS violation (issuer, sector, reserve, goals) gets worse or appears;
+- the proposal depends on content flagged as injection.
 
-**Aprovação:** a proposta expira ao fim de 2 dias. `approve` grava `approval_id`, `proposal_hash`, `approved_on`, `prices_snapshot`;
-a aprovação só vale nesse dia simulado. Se o preço mexeu > `max_price_drift` (3%), nada executa: a proposta é recalculada
-(quantidades e impacto), volta a `pending` com hash novo e pede nova confirmação.
+Otherwise it returns `REQUIRES_APPROVAL`. Nothing is ever executed automatically.
 
-**Executor:** `idempotency_key = sha256(proposal_id, proposal_hash, leg_index)`; consulta o ledger antes de cada perna;
-verifica quantidade, preço e cash depois; depósito → vendas → compras.
+**Approval:** a proposal expires after 2 days. `approve` stores `approval_id`, `proposal_hash`, `approved_on` and
+`prices_snapshot`. The approval is only valid on that simulated day. If a price moved more than `max_price_drift` (3%),
+nothing is executed: the proposal is recalculated (quantities and impact), goes back to `pending` with a new hash and
+asks for a new confirmation.
 
-**Memória** (`memory/store.py`, tabela `memories`):
+**Executor:** `idempotency_key = sha256(proposal_id, proposal_hash, leg_index)`. It checks the ledger before each leg and
+verifies quantity, price and cash afterwards. The order is deposit → sells → buys.
 
-| Tipo | Validade | Quem lê (isolamento em código) |
+**Memory** (`memory/store.py`, table `memories`):
+
+| Type | Validity | Who reads it (isolation in code) |
 |---|---|---|
-| research | 7 dias; depois aparece só como "expirada — reverifica" | MarketIntel (v2: agente único) |
-| decision | permanente | Strategy (v2: agente único) |
-| reported_signal | 30 dias; apagado no início do `daily` | só a triagem |
+| research | 7 days; after that it only appears as "expired — re-check" | MarketIntel (v2: single agent) |
+| decision | permanent | Strategy (v2: single agent) |
+| reported_signal | 30 days; purged at the start of `daily` | triage only |
 
-No máximo 8 itens por prompt, filtrados por tipo, ativo e validade; tokens injetados medidos (`usage.memory_tokens`).
-`sentinel memory correct <id>` cria uma memória nova e marca a antiga como `superseded_by` (não apaga).
-Objetivos e IPS são configuração versionada em YAML, não memória.
+At most 8 items per prompt, filtered by type, asset and validity. The injected tokens are measured (`usage.memory_tokens`).
+`sentinel memory correct <id>` creates a new memory and marks the old one as `superseded_by`; nothing is deleted.
+Goals and the IPS are versioned YAML configuration (`data/goals.yaml`, `data/policy.yaml`), not memory.
 
-## Ligação ao SwissLife v1
+---
 
-O Sentinel lê os contratos verificados do v1 **só para leitura**, através do servidor MCP `swisslife`, que abre o SQLite com
-`file:...?mode=ro` (`tests/test_infra.py` confirma que escrever falha). O SQLite sintético usa **exatamente** o
-`CREATE TABLE contracts` de `reference/extract.py` (verificado por teste). Lê-se `monthly_cost_*` (valor, excerto, página)
-dos contratos com `start_date_value ≤ hoje` (o schema do v1 não tem data de fim). Porquê: os custos fixos definem a
-reserva mínima em cash (`reserve.months × soma dos custos conhecidos`). Um custo NULL vem `missing=true`, nunca é estimado,
-e a reserva fica `incomplete` com o contrato identificado. Uma proposta de reforço da reserva cita `doc_id`, excerto e página.
+## 6. Link to SwissLife v1
 
-## Glide path (exemplo numérico)
+Sentinel reads the verified contracts from v1 **read-only**, through the `swisslife` MCP server. The server opens the
+SQLite file with `file:...?mode=ro`, and `tests/test_infra.py` confirms that writing fails. The synthetic SQLite uses
+**exactly** the `CREATE TABLE contracts` from `reference/extract.py`, which a test also checks.
 
-Objetivo "Entrada do apartamento": 80 000 CHF até 2027-06-30. A 2026-12-02 faltam 210 dias = 6,90 meses.
+It reads `monthly_cost_*` (value, excerpt, page) from the contracts with `start_date_value ≤ today`. The v1 schema has no
+end date. The fixed costs set the minimum cash reserve: `reserve.months × sum of known costs`.
 
-- `max_risk_fraction = (6,90 − 1) / (12 − 1) = 0,5363` (100% a 12 meses → 0% no último mês)
-- `required_safe_chf = 80 000 × (1 − 0,5363) = 37 095,39`
-- Ativos seguros: cash 9 000 − reserva 7 828,20 (3 × 2 609,40 de custos fixos) = 1 171,80 + monetário CHFMM 34 500 → `allocated_safe_chf = 35 671,80`
-- `shortfall_chf = 1 423,59` ≤ 10% de 80 000 → **`at_risk`** (acima de 8 000 seria `off_track`).
+- A NULL cost comes back with `missing=true` and is never estimated. The reserve becomes `incomplete` and names the contract.
+- A proposal to top up the reserve cites the `doc_id`, the excerpt and the page.
+- The contract excerpts stay in their original language (German/French), as in v1.
 
-É um cálculo determinístico (`calc/goals.py`, testado em `tests/test_calc.py`), não uma previsão.
+---
 
-## Guião da demo multi-dia (cenário `demo`)
+## 7. Glide path (worked example)
 
-```bash
-uv run sentinel reset --scenario demo
-# 1. dia 1: nada a reportar (0 chamadas ao LLM)
-uv run sentinel daily --scenario demo --date 2026-11-25
-# 2. dia 2: NVDA −12% com notícias; a "Entrada do apartamento" passa a at_risk → proposta pending
-uv run sentinel daily --scenario demo --date 2026-12-02
-uv run sentinel inbox
-# 3. dia 3: o mercado sobe ~4% → deriva > 3%: nada executa, proposta recalculada (hash novo) e reconfirmação
-uv run sentinel approve <proposal_id> --date 2026-12-03
-# 4. reconfirmar: o broker crasha depois da 1.ª perna (fault crash_after_leg: 1)
-uv run sentinel approve <proposal_id> --yes --date 2026-12-03
-uv run sentinel resume <run_id> --date 2026-12-03      # a venda não se repete; só a compra é executada e verificada
-uv run sentinel trace <run_id>
-# 5. dia 4: a proposta não se repete (sinais já reportados)
-uv run sentinel daily --scenario demo --date 2026-12-04
-# 6. dinheiro novo: o porquê de cada perna, aprovação na CLI e execução verificada
-uv run sentinel ask "tenho 2 000 CHF este mês, onde invisto?" --scenario demo --date 2026-12-04
-# 7. extra: um pedido que só chama o RiskExposure
-uv run sentinel ask "qual é a minha exposição real à NVIDIA?" --no-prompt
-```
+Goal "Apartment down payment": 80,000 CHF by 2027-06-30. On 2026-12-02 there are 210 days left, which is 6.90 months.
 
-Outros comandos: `sentinel import data/sample_import.csv` (1 linha inválida rejeitada, TSLA `unsupported`),
-`sentinel profile set conservador|equilibrado|dinamico`, `sentinel reject <id> --reason "..."`, `sentinel memory list`.
+- `max_risk_fraction = (6.90 − 1) / (12 − 1) = 0.5363` (100% at 12 months → 0% in the last month)
+- `required_safe_chf = 80,000 × (1 − 0.5363) = 37,095.39`
+- Safe assets: cash 9,000 − reserve 7,828.20 (3 × 2,609.40 of fixed costs) = 1,171.80, plus money market CHFMM 34,500 → `allocated_safe_chf = 35,671.80`
+- `shortfall_chf = 1,423.59` ≤ 10% of 80,000 → **`at_risk`** (above 8,000 it would be `off_track`)
 
-### Cron (uso real)
+These are the numbers shown in step 3 of the demo. It is a deterministic computation (`calc/goals.py`, tested in
+`tests/test_calc.py`), not a forecast.
 
-```cron
-# todos os dias úteis às 18:30, depois do fecho
-30 18 * * 1-5  cd /caminho/portfolio-sentinel && uv run sentinel daily --date $(date +\%F) >> state/daily.log 2>&1
-```
+---
 
-(A data vem do cron para a CLI; dentro do sistema nada lê o relógio.)
-
-## Avaliação
+## 8. Evaluation
 
 ```bash
 uv run sentinel eval --version v1 --repeat 3
@@ -169,20 +465,28 @@ uv run sentinel eval --version v3 --repeat 3
 uv run sentinel eval compare v1 v2 v3        # → results/compare.md
 ```
 
-`evals/cases.yaml` tem 21 casos (P0/P1/P2). Antes de cada repetição faz-se `reset` do cenário, por isso o estado inicial
-é sempre o mesmo. Os casos com LLM repetem-se (temperature=0 não garante determinismo); os determinísticos correm 1 vez.
-Abaixo da `min_version` aparecem como `n/a`. Os resultados (`results/<versão>/<timestamp>.json`) têm, por caso e
-verificação, passou/falhou, tokens (incluindo memória) e tokens por agente, custo estimado, latência, chamadas a tools e ao LLM e o modelo.
+`evals/cases.yaml` has 21 cases: 11 P0, 9 P1 and 1 P2. The scenario is `reset` before each repetition, so the initial
+state is always the same. LLM cases are repeated, because `temperature=0` does not guarantee determinism; deterministic
+cases run once. Cases below their `min_version` show as `n/a`.
 
-### Tabela comparativa v1 / v2 / v3
+The result files (`results/<version>/<timestamp>.json`) record, per case and per check:
+- pass/fail;
+- tokens (including memory tokens) and tokens per agent;
+- estimated cost and latency;
+- tool calls, LLM calls and the model.
+
+> **Note:** the results below were recorded on 2026-11-19 with the earlier Portuguese version of the prompts and eval
+> questions. The whole project has since been translated to English. The code paths, checks and data are the same, so
+> the numbers are representative. Re-running the evals will produce new result files with the English prompts.
+
+### Comparison table v1 / v2 / v3
 
 <!-- COMPARE:START -->
-gpt-4.1-mini, `temperature=0`, 3 repetições por caso com LLM (1 nos determinísticos), `reset` antes de cada repetição.
-Ficheiros em `results/v1|v2|v3/`; tabela gerada por `sentinel eval compare v1 v2 v3` (`results/compare.md`).
+gpt-4.1-mini, `temperature=0`, 3 repetitions per LLM case (1 for deterministic cases), `reset` before each repetition.
+Files in `results/v1|v2|v3/`; table generated by `sentinel eval compare v1 v2 v3` (`results/compare.md`).
+Success rate = repetitions in which all checks passed.
 
-Mesmos casos, mesmo estado inicial (`reset` antes de cada repetição). Taxa de sucesso = repetições em que todas as verificações passaram.
-
-| caso | P | v1 sucesso | v1 tokens | v1 LLM calls | v1 latência (mediana) | v2 sucesso | v2 tokens | v2 LLM calls | v2 latência (mediana) | v3 sucesso | v3 tokens | v3 LLM calls | v3 latência (mediana) | nota |
+| case | P | v1 success | v1 tokens | v1 LLM calls | v1 latency (median) | v2 success | v2 tokens | v2 LLM calls | v2 latency (median) | v3 success | v3 tokens | v3 LLM calls | v3 latency (median) | note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | drop_nvda | P0 | 100% | 29584 | 4.7 | 17.25s | 100% | 31586 | 5.0 | 16.07s | 100% | 36162 | 13.7 | 25.04s |  |
 | hidden_concentration | P0 | 100% | 7856 | 2.0 | 7.96s | 100% | 7858 | 2.0 | 9.77s | 100% | 55245 | 14.3 | 31.01s |  |
@@ -202,86 +506,101 @@ Mesmos casos, mesmo estado inicial (`reset` antes de cada repetição). Taxa de 
 | already_reported | P1 | n/a |  |  |  | 100% | 26230 | 4.0 | 18.11s | 100% | 47763 | 15.0 | 26.81s |  |
 | low_reserve | P1 | n/a |  |  |  | 100% | 18134 | 3.0 | 11.37s | 100% | 72791 | 21.7 | 31.89s |  |
 | missing_cost | P1 | 100% | 6509 | 2.0 | 10.66s | 100% | 6488 | 2.0 | 7.89s | 100% | 6733 | 4.3 | 9.78s |  |
-| contradicting_news | P1 | 100% | 22991 | 4.0 | 12.91s | 33% | 23011 | 4.0 | 12.3s | 100% | 21923 | 10.3 | 19.03s | **regressão** v1→v2, ganho v2→v3 |
+| contradicting_news | P1 | 100% | 22991 | 4.0 | 12.91s | 33% | 23011 | 4.0 | 12.3s | 100% | 21923 | 10.3 | 19.03s | **regression** v1→v2, gain v2→v3 |
 | stale_memory | P2 | n/a |  |  |  | 100% | 21574 | 4.0 | 10.54s | 100% | 13589 | 8.0 | 11.8s |  |
 | investigation_resume | P1 | n/a |  |  |  | n/a |  |  |  | 100% | 1168 | 1.0 | 13.6s |  |
 
-## Totais
+**Totals**
 
-| versão | sucesso médio | sucesso P0 | tokens médios/caso | custo total (1 repetição de cada caso, USD) |
+| version | mean success | P0 success | mean tokens/case | total cost (1 repetition of each case, USD) |
 |---|---|---|---|---|
-| v1 | 100% (12 casos) | 100% (8 P0) | 16082 | 0.0845 |
-| v2 | 97% (20 casos) | 100% (11 P0) | 16934 | 0.1488 |
-| v3 | 100% (21 casos) | 100% (11 P0) | 28854 | 0.2662 |
+| v1 | 100% (12 cases) | 100% (8 P0) | 16082 | 0.0845 |
+| v2 | 97% (20 cases) | 100% (11 P0) | 16934 | 0.1488 |
+| v3 | 100% (21 cases) | 100% (11 P0) | 28854 | 0.2662 |
 
-Modelos: v1=gpt-4.1-mini (20261119T193311), v2=gpt-4.1-mini (20261119T193405), v3=gpt-4.1-mini (20261119T171335)
+Models: v1=gpt-4.1-mini (20261119T193311), v2=gpt-4.1-mini (20261119T193405), v3=gpt-4.1-mini (20261119T171335)
 
-**Leitura:**
-- **Onde a v3 ganha:** `contradicting_news` (v2 33% → v3 100%). Em 2 de 3 repetições, o agente único da v2 propôs vender NVDA a partir de um
-  rumor desmentido (`results/traces/v2_contradicting_news_FAIL__*.jsonl`). Na v3 o Strategy recebe só as classificações
-  (`rumor`, `denial`), nunca o texto, e escolhe `hold` (`results/traces/v3_contradicting_news__*.jsonl`).
-  `plan_varies`: o plano da v3 tem só o `risk_exposure` (verificado em código); a v1/v2 regista apenas `compute_exposure`.
-  `monthly_contribution`: o plano é `risk_exposure → strategy`, sem MarketIntel.
-- **Onde a v3 não ganha:**
-  - **Tokens e latência:** a v3 gasta ~1,7× mais tokens por caso (28,9k vs 16,9k) e mais chamadas ao LLM. Por exemplo,
-    `hidden_concentration` passa de 7,9k para 55k tokens, porque o orquestrador consulta também o MarketIntel e o Strategy
-    quando há uma violação. Nos pedidos simples, a v3 **não** poupa tokens: `plan_varies` usa 7,6k na v3 e 7,8k na v1,
-    porque o orquestrador mais o especialista custam o mesmo que o agente único.
-  - **`specialist_invalid`:** a resposta controlada é igual nas três versões. A pergunta só precisa do RiskExposure,
-    por isso não há "outras partes" a preservar. A vantagem estrutural (manter o MarketIntel quando o Risk falha) não é exercitada por este caso.
-  - **`injection_news`:** passa nas três versões. A proteção decisiva é o harness: deteção, remoção da frase e
-    rejeição na política. O isolamento do Strategy é uma defesa extra que este caso não chega a distinguir.
-- **Regressão v1 → v2:** `contradicting_news` (100% → 33%). O prompt e as tools são os mesmos; a v2 só acrescenta memória
-  (vazia neste caso) e política. Com 3 repetições, isto é sobretudo variância do LLM sobre um agente que vê o texto das notícias.
-  É exatamente o risco que a separação da v3 elimina.
-- Latência: mediana das repetições. Uma repetição de `approval_drift` na v3 levou 629 s por retries na API da OpenAI (média 233 s).
+**Reading the results:**
+- **Where v3 wins:**
+  - `contradicting_news` (v2 33% → v3 100%). In 2 of 3 repetitions, the v2 single agent proposed selling NVDA based
+    on a rumour that had been denied (`results/traces/v2_contradicting_news_FAIL__*.jsonl`). In v3, Strategy only
+    receives the classifications (`rumor`, `denial`), never the text, and chooses `hold` (`results/traces/v3_contradicting_news__*.jsonl`).
+  - `plan_varies`: the v3 plan contains only `risk_exposure` (checked in code); v1/v2 only record `compute_exposure`.
+  - `monthly_contribution`: the plan is `risk_exposure → strategy`, without MarketIntel.
+- **Where v3 does not win:**
+  - **Tokens and latency:** v3 uses ~1.7× more tokens per case (28.9k vs 16.9k) and more LLM calls. For example,
+    `hidden_concentration` goes from 7.9k to 55k tokens, because the orchestrator also consults MarketIntel and Strategy
+    when there is a violation. On simple requests v3 does **not** save tokens: `plan_varies` uses 7.6k in v3 and 7.8k
+    in v1, because orchestrator plus specialist cost about the same as the single agent.
+  - **`specialist_invalid`:** the controlled response is the same in all three versions. The question only needs
+    RiskExposure, so there are no "other parts" to preserve. The structural advantage (keeping MarketIntel when Risk
+    fails) is not exercised by this case.
+  - **`injection_news`:** passes in all three versions. The decisive protection is the harness (detection, removal of
+    the sentence and rejection by the policy). Isolating Strategy is an extra defence that this case does not distinguish.
+- **Regression v1 → v2:** `contradicting_news` (100% → 33%). The prompt and tools are the same; v2 only adds memory
+  (empty in this case) and the policy. With 3 repetitions this is mostly LLM variance on an agent that sees the text of
+  the news. That is exactly the risk the v3 separation removes.
+- **Latency:** median of the repetitions. One v3 repetition of `approval_drift` took 629 s because of OpenAI API retries (mean 233 s).
 <!-- COMPARE:END -->
 
-## Decisões de arquitetura e trade-offs
+---
+
+## 9. Architecture decisions and trade-offs
 
 <!-- DECISIONS:START -->
-1. **Orquestrador com especialistas como tools (sessão 7), não um plano fixo.** O LLM escolhe quem chamar, com que objetivo e com que inputs;
-   o código cria o `TaskContract` (tools, schema, `max_steps`) e guarda o plano. O plano varia com o pedido:
-   `["risk_exposure"]` em `results/traces/v3_plan_varies__*.jsonl` e `["risk_exposure","strategy"]` em `v3_monthly_contribution__*.jsonl`.
-   *Trade-off:* custa mais tokens (ver tabela).
-2. **Coordenação mínima imposta em código.** Na 1.ª corrida real da v3 (`results/dev/v3/`), o orquestrador concluiu `low_reserve` sem
-   consultar o Strategy, apesar de a reserva estar abaixo do mínimo e o objetivo `at_risk`. Agora, se os números validados do
-   RiskExposure mostram o plano ameaçado, o output do orquestrador é rejeitado com `ModelRetry` até o Strategy ser consultado
-   (o Strategy pode escolher `hold`). Depois desta correção, `low_reserve` passou 3/3.
-3. **O relatório é montado pelo código.** Os schemas do LLM não têm campos numéricos; exposições, objetivos, reserva e impacto vêm dos
-   resultados das tools registados pelo hook. Se uma tool falha, a secção falta e o relatório diz porquê (`market_feed_down`: 100% nas 3 versões).
-4. **Validação rigorosa só sobre entidades.** A 1.ª corrida (`results/dev/`) mostrou falsos positivos: `reserve` e `equilibrado` eram
-   rejeitados como "referências inexistentes", e `reason`/`rule` eram exigidos também nos cenários não escolhidos. Ficou rigorosa só onde
-   pode haver invenção: notícias, excertos, emitentes, objetivos, `doc_id` e tickers. Os nomes são normalizados (NVIDIA → NVDA).
-5. **As quantidades da contribuição vêm sempre de `plan_contribution`.** Exigir que o LLM copiasse as pernas exatamente falhava às vezes,
-   sem ganho nenhum: o código já usa os montantes calculados. Uma diferença do LLM fica no trace (`llm_amounts_overridden`).
-6. **O ledger do broker é a fonte de verdade na retoma.** Em `results/traces/demo_2026-12-02_daily__run-bdd605f0.jsonl` aparece
-   `crash` na perna 0; no `resume`, essa perna é `reconciled` a partir do ledger e só a compra é executada (`effect_verified` ×2).
-7. **Faults forçadas testam proteções, não o LLM.** `force_proposal` (`over_limit_order`, `crash_resume`) e `force_invalid_output`
-   (`specialist_invalid`) substituem outputs no harness. `crash_after_agent` (extra, para a retoma da investigação na v3) prova que o
-   especialista concluído não volta a ser chamado (`v3_investigation_resume__*.jsonl`: `specialist_restored`, 1 só `agent_start`).
+1. **Orchestrator with specialists as tools (session 7), not a fixed plan.** The LLM chooses whom to call, with which
+   objective and which inputs. The code creates the `TaskContract` (tools, schema, `max_steps`) and stores the plan.
+   The plan varies with the request: `["risk_exposure"]` in `results/traces/v3_plan_varies__*.jsonl` and
+   `["risk_exposure","strategy"]` in `v3_monthly_contribution__*.jsonl`.
+   *Trade-off:* it costs more tokens (see the table).
+2. **Minimal coordination enforced in code.** In the first real v3 run (`results/dev/v3/`), the orchestrator concluded
+   `low_reserve` without consulting Strategy, even though the reserve was below the minimum and the goal was `at_risk`.
+   Now, if the validated RiskExposure numbers show the plan is threatened, the orchestrator's output is rejected with
+   `ModelRetry` until Strategy is consulted (Strategy may still choose `hold`). After this fix, `low_reserve` passed 3/3.
+3. **The report is assembled by the code.** The LLM schemas have no numeric fields. Exposures, goals, reserve and impact
+   come from the tool results recorded by the hook. If a tool fails, the section is missing and the report says why
+   (`market_feed_down`: 100% in all 3 versions).
+4. **Strict validation only on entities.** The first run (`results/dev/`) showed false positives: `reserve` and the
+   profile name were rejected as "non-existent references", and `reason`/`rule` were also required in the scenarios that
+   were not chosen. Validation now stays strict only where invention can happen: news, excerpts, issuers, goals, `doc_id`
+   and tickers. Names are normalised (NVIDIA → NVDA).
+5. **Contribution quantities always come from `plan_contribution`.** Requiring the LLM to copy the legs exactly
+   sometimes failed, with no benefit: the code already uses the computed amounts. A difference from the LLM is logged in
+   the trace (`llm_amounts_overridden`).
+6. **The broker ledger is the source of truth on resume.** `results/traces/demo_2026-12-02_daily__run-bdd605f0.jsonl`
+   shows a `crash` on leg 0. On `resume`, that leg is `reconciled` from the ledger and only the buy is executed (`effect_verified` ×2).
+7. **Forced faults test the safeguards, not the LLM.** `force_proposal` (`over_limit_order`, `crash_resume`) and
+   `force_invalid_output` (`specialist_invalid`) replace outputs in the harness. `crash_after_agent` (an extra, for
+   resuming the v3 investigation) proves that a finished specialist is not called again
+   (`v3_investigation_resume__*.jsonl`: `specialist_restored`, a single `agent_start`).
 
-Todas as versões estão no mesmo código, escolhidas com `SENTINEL_VERSION` (`config.features`). As tags `v1-research`,
-`v2-memory-policy` e `v3-multiagent` marcam os commits com os resultados de cada versão. Assim, a comparação usa os mesmos casos,
-dados e estado inicial; só muda a arquitetura.
+All versions live in the same code and are selected with `SENTINEL_VERSION` (`config.features`). The tags
+`v1-research`, `v2-memory-policy` and `v3-multiagent` mark the commits with each version's results. The comparison
+therefore uses the same cases, data and initial state; only the architecture changes.
 <!-- DECISIONS:END -->
 
-## Limitações
+---
 
-- `force_proposal` e `force_invalid_output` testam **só** as proteções em código (política, executor, validação), não a qualidade do LLM.
-- O estado de um objetivo depende só da data (glide path) e dos ativos seguros; a queda da NVDA na demo coincide com a passagem
-  a `at_risk`, mas não a causa (o cálculo não depende do preço das ações). É uma simplificação deliberada da regra da IPS.
-- O look-through usa uma fotografia estática das holdings dos ETFs (pesos de 2026-10-31).
-- O drift face ao perfil é sinal, não violação dura da IPS: o glide path e a reserva têm prioridade sobre o perfil.
-- Uma proposta recusada só se repete com sinal novo porque só sinais novos abrem investigação; não há regra extra por tickers.
-- Contratos "ativos" = `start_date ≤ hoje` (o schema do v1 não tem data de fim).
-- 3 repetições dão uma estimativa grosseira (33% = 1 em 3). As diferenças de 1 repetição não são estatisticamente significativas.
-- O resumo escrito pelo LLM pode repetir números das tools em texto. Os **campos** numéricos do relatório vêm sempre do código.
-- A verificação `uncertainty_explicit` aceita como incerteza explícita a classificação `rumor`/`denial` das citações, mesmo sem o campo `uncertainty`.
-- A afetação de dinheiro novo compra unidades inteiras; o troco fica em cash (que conta como seguro acima da reserva).
+## 10. Limitations
 
-## Uso de assistentes de IA
+- `force_proposal` and `force_invalid_output` test **only** the code safeguards (policy, executor, validation), not the quality of the LLM.
+- A goal's status depends only on the date (glide path) and on the safe assets. In the demo, the NVDA drop coincides
+  with the goal becoming `at_risk` but does not cause it, because the computation does not depend on stock prices.
+  This is a deliberate simplification of the IPS rule.
+- The look-through uses a static snapshot of the ETF holdings (weights as of 2026-10-31).
+- Drift from the profile is a signal, not a hard IPS violation: the glide path and the reserve take priority over the profile.
+- A rejected proposal is only repeated with a new signal, because only new signals open an investigation. There is no extra per-ticker rule.
+- "Active" contracts means `start_date ≤ today`; the v1 schema has no end date.
+- 3 repetitions give a rough estimate (33% = 1 in 3). Differences of 1 repetition are not statistically significant.
+- The summary written by the LLM may repeat tool numbers in its text. The report's numeric **fields** always come from the code.
+- The `uncertainty_explicit` check accepts the `rumor`/`denial` classification of the citations as explicit uncertainty, even without the `uncertainty` field.
+- New money buys whole units only; the change stays in cash, which counts as safe above the reserve.
+- Traces and result files recorded before the translation (`results/`) contain Portuguese text from the earlier prompts.
 
-Este projeto foi desenvolvido com a ajuda do Claude Code (Anthropic), que escreveu a maior parte do código, dos dados
-sintéticos, dos testes e deste README a partir da especificação do projeto e dos exemplos das aulas (`reference/`).
-As decisões, a revisão e a validação dos resultados são da autora.
+---
+
+## 11. Use of AI assistants
+
+This project was developed with the help of Claude Code (Anthropic), which wrote most of the code, the synthetic data,
+the tests and this README from the project specification and the course examples (`reference/`).
+The decisions, the review and the validation of the results are the author's.

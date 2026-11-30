@@ -1,4 +1,4 @@
-"""Fotografia da carteira num dia: o input comum de todos os cálculos."""
+"""Snapshot of the portfolio on a given day: the common input of all computations."""
 
 from __future__ import annotations
 

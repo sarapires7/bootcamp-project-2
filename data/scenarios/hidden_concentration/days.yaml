@@ -1,5 +1,6 @@
 id: hidden_concentration
-description: 'NVDA sobe 25%: a exposição look-through passa 8%, a direta não.'
+description: 'NVDA rises 25%: look-through exposure exceeds 8%, direct exposure does
+  not.'
 days:
 - '2026-11-24'
 default_date: '2026-11-24'

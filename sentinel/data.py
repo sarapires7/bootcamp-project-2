@@ -1,7 +1,7 @@
-"""Acesso aos dados sintéticos locais (preços, câmbio, notícias, contratos, configuração).
+"""Access to the local synthetic data (prices, FX, news, contracts, configuration).
 
-Partilhado pelos servidores MCP e pelo código determinístico (triagem, política, executor),
-para que as faults do cenário afetem todos da mesma forma.
+Shared by the MCP servers and the deterministic code (triage, policy, executor),
+so that the scenario's faults affect all of them the same way.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def scenario_days(sid: str) -> dict:
     return yaml.safe_load((scenario_dir(sid) / "days.yaml").read_text())
 
 
-# Configuração --------------------------------------------------------------
+# Configuration --------------------------------------------------------------
 
 def policy_path() -> Path:
     return Path(os.environ.get("SENTINEL_POLICY", config.DATA_DIR / "policy.yaml"))
@@ -65,7 +65,7 @@ def load_holdings() -> dict:
     return json.loads((config.DATA_DIR / "etf_holdings.json").read_text())
 
 
-# Preços e câmbio -------------------------------------------------------------
+# Prices and FX -------------------------------------------------------------
 
 @lru_cache(maxsize=64)
 def _prices_table(sid: str) -> dict[str, dict[str, dict]]:
@@ -131,7 +131,7 @@ def fx_rates(d: date) -> dict[str, float]:
     return {"CHF": 1.0, "USD": table[iso]["USDCHF"], "EUR": table[iso]["EURCHF"]}
 
 
-# Notícias ---------------------------------------------------------------------
+# News ---------------------------------------------------------------------
 
 @lru_cache(maxsize=64)
 def _news(sid: str) -> tuple[dict, ...]:
@@ -163,7 +163,7 @@ def all_articles(sid: str) -> dict[str, dict]:
     return {a["id"]: a for a in _news(sid)}
 
 
-# SwissLife v1 (só leitura) ------------------------------------------------------
+# SwissLife v1 (read-only) ------------------------------------------------------
 
 def v1_db_path(sid: str) -> Path:
     override = scenario_dir(sid) / "swisslife_v1.sqlite"

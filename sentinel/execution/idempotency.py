@@ -1,4 +1,4 @@
-"""Chave de idempotência de cada perna: sha256(proposal_id, proposal_hash, leg_index)."""
+"""Idempotency key of each leg: sha256(proposal_id, proposal_hash, leg_index)."""
 
 from __future__ import annotations
 

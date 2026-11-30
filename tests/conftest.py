@@ -5,7 +5,7 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def isolated_state(tmp_path, monkeypatch):
-    """Cada teste corre num estado limpo (ledger + sentinel.sqlite) em tmp_path."""
+    """Each test runs on a clean state (ledger + sentinel.sqlite) in tmp_path."""
     monkeypatch.setenv("SENTINEL_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setenv("SENTINEL_TRACES_DIR", str(tmp_path / "traces"))
     from sentinel import config

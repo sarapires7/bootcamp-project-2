@@ -1,8 +1,8 @@
-"""Orchestrator (v3): os especialistas são as suas tools (padrão da sessão 7).
+"""Orchestrator (v3): the specialists are its tools (session 7 pattern).
 
-Cada chamada cria um TaskContract (o código fixa allowed_tools, output_schema e max_steps),
-valida o output do especialista em código e guarda um checkpoint. Na retoma, os especialistas
-que já terminaram não são chamados outra vez (o resultado vem do checkpoint).
+Each call creates a TaskContract (the code fixes allowed_tools, output_schema and max_steps),
+validates the specialist's output in code and stores a checkpoint. On resume, specialists
+that already finished are not called again (the result comes from the checkpoint).
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ class Team:
         return context_header(self.env.today.isoformat(), self.request, self.signals)
 
     def restore(self) -> None:
-        """Retoma: recarrega especialistas concluídos (e as chamadas a tools deles) dos checkpoints."""
+        """Resume: reloads finished specialists (and their tool calls) from the checkpoints."""
         for s in store.steps(self.env.run_id):
             if s["step"].startswith("specialist:") and s["data"]["status"] == "done":
                 agent = s["step"].split(":", 1)[1]
@@ -61,7 +61,7 @@ class Team:
         if agent in self.failed:
             return {"status": "failed", "reason": self.failed[agent]}
         if agent == "strategy" and "risk_exposure" not in self.results:
-            return {"error": "Chama ask_risk_exposure primeiro: o Strategy precisa do RiskReport validado."}
+            return {"error": "Call ask_risk_exposure first: Strategy needs the validated RiskReport."}
         contract = TaskContract(task_id=f"{env.run_id}-{agent}", agent=agent, objective=objective, inputs=inputs,
                                 allowed_tools=sorted(allowlist.AGENT_TOOLS[agent]), output_schema=OUTPUTS[agent].__name__,
                                 max_steps=allowlist.MAX_STEPS[agent])
@@ -75,7 +75,7 @@ class Team:
         except AgentFailed as exc:
             self.failed[agent] = exc.reason
             store.checkpoint(env.run_id, f"specialist:{agent}", {"status": "failed", "reason": exc.reason})
-            return {"status": "failed", "reason": "output inválido depois de 1 retry; esta parte fica em falta"}
+            return {"status": "failed", "reason": "invalid output after 1 retry; this part is marked as missing"}
         output = out.model_dump()
         for_orch = self._summary(agent, output)
         calls = [{"tool": c.tool, "args": c.args, "result": c.result} for c in env.recorder.calls[n_calls:] if c.agent == agent and c.ok]
@@ -88,7 +88,7 @@ class Team:
                                  env.today, asset=v.asset, source="run")
         if faults.get(env.scenario).get("crash_after_agent") == agent and faults.fire_once(f"crash_after_agent:{agent}"):
             trace.emit(env.run_id, "crash", agent=agent, fault="crash_after_agent")
-            raise SimulatedCrash(f"crash simulado depois do {agent}")
+            raise SimulatedCrash(f"simulated crash after {agent}")
         return for_orch
 
     def _extra(self, agent: str, inputs: dict) -> str:
@@ -99,10 +99,10 @@ class Team:
         if agent == "strategy":
             risk = self.results["risk_exposure"]
             market = self.results.get("market_intel")
-            parts = ["RiskReport validado:", json.dumps(risk["output"], ensure_ascii=False),
-                     "Números do código (RiskExposure):", json.dumps(risk["for_orchestrator"].get("numbers", {}), ensure_ascii=False, default=str)]
+            parts = ["Validated RiskReport:", json.dumps(risk["output"], ensure_ascii=False),
+                     "Numbers from the code (RiskExposure):", json.dumps(risk["for_orchestrator"].get("numbers", {}), ensure_ascii=False, default=str)]
             if market:
-                parts += ["Resumo validado do MarketIntel (sem texto das notícias):",
+                parts += ["Validated MarketIntel summary (without the text of the news):",
                           json.dumps(articles_text_free(market["output"]), ensure_ascii=False)]
             if self.use_memory:
                 mem = memory.recall("strategy", self.env.today)
@@ -132,27 +132,27 @@ class Team:
 
 
 async def ask_market_intel(ctx: RunContext[AgentDeps], objective: str, assets: list[str]) -> dict:
-    """Pede ao MarketIntel preços, variações e notícias (factos vs rumores) dos ativos indicados. Não vê a carteira."""
+    """Asks MarketIntel for prices, price moves and news (facts vs rumours) for the given assets. It does not see the portfolio."""
     from sentinel.harness.validation import normalize_asset
     from sentinel.portfolio_io.load import current_positions
 
     tickers = [t for t in (normalize_asset(a) for a in assets) if t and t != "CASH_CHF"]
-    if not tickers:  # classes ou nomes desconhecidos → ativos detidos (código decide)
+    if not tickers:  # unknown classes or names → held assets (the code decides)
         tickers = [p.ticker for p in current_positions() if p.status == "supported" and p.ticker != "CASH_CHF"]
     return await ctx.deps.extra["team"].call("market_intel", objective, {"assets": sorted(set(tickers))})
 
 
 async def ask_risk_exposure(ctx: RunContext[AgentDeps], objective: str) -> dict:
-    """Pede ao RiskExposure: exposição com look-through, concentração, reserva vs custos fixos e risco dos objetivos."""
+    """Asks RiskExposure for: look-through exposure, concentration, reserve vs fixed costs and goal risk."""
     return await ctx.deps.extra["team"].call("risk_exposure", objective, {})
 
 
 async def ask_strategy(ctx: RunContext[AgentDeps], objective: str, contribution_chf: float | None = None) -> dict:
-    """Pede ao Strategy 2-3 cenários simulados e no máximo uma ação. Para dinheiro novo indica contribution_chf. Requer RiskExposure."""
+    """Asks Strategy for 2-3 simulated scenarios and at most one action. For new money pass contribution_chf. Requires RiskExposure."""
     team = ctx.deps.extra["team"]
     requested = team.env.contribution_chf
     if contribution_chf and not requested:
-        return {"error": "O pedido do utilizador não traz dinheiro novo; não passes contribution_chf."}
+        return {"error": "The user's request brings no new money; do not pass contribution_chf."}
     inputs = {"contribution_chf": requested} if requested else {}
     return await team.call("strategy", objective, inputs)
 
@@ -164,19 +164,19 @@ async def investigate(env: RunEnv, pool: ServerPool, request: str, signals: list
         team.restore()
     prompt = team.header()
     if team.results:
-        prompt += "\n\nRetoma: estes especialistas já terminaram (o resultado vem do checkpoint): " + ", ".join(team.results)
+        prompt += "\n\nResume: these specialists already finished (the result comes from the checkpoint): " + ", ".join(team.results)
     def plan_threat_check(_final) -> list[str]:
-        """Coordenação em código: se os números validados mostram o plano ameaçado, o Strategy tem de ser consultado."""
+        """Coordination in code: if the validated numbers show the plan is threatened, Strategy must be consulted."""
         risk = team.results.get("risk_exposure")
         if not risk or "strategy" in team.results or "strategy" in team.failed:
             return []
         nums = risk["for_orchestrator"].get("numbers", {})
-        threats = [f"objetivo {g['goal_id']} {g['status']}" for g in nums.get("goals", []) if g["status"] in ("at_risk", "off_track")]
+        threats = [f"goal {g['goal_id']} {g['status']}" for g in nums.get("goals", []) if g["status"] in ("at_risk", "off_track")]
         if (nums.get("reserve") or {}).get("status") == "below":
-            threats.append("reserva abaixo do mínimo")
+            threats.append("reserve below minimum")
         threats += [f"{v['type']} {v['ref']}" for v in (nums.get("exposure") or {}).get("violations", [])]
         if threats:
-            return [f"o plano está ameaçado ({'; '.join(threats)}): chama ask_strategy antes de concluir (pode escolher hold)"]
+            return [f"the plan is threatened ({'; '.join(threats)}): call ask_strategy before concluding (it may choose hold)"]
         return []
 
     summary, status, uncertainty = "", "ok", None
@@ -186,7 +186,7 @@ async def investigate(env: RunEnv, pool: ServerPool, request: str, signals: list
                                              extra_check=plan_threat_check)
         summary, status, uncertainty = final.summary, final.status, final.uncertainty
     except AgentFailed as exc:
-        summary, status = f"O orquestrador falhou a integração ({exc.reason[:120]}); seguem as partes validadas.", "partial"
+        summary, status = f"The orchestrator failed the integration ({exc.reason[:120]}); the validated parts follow.", "partial"
         team.failed.setdefault("orchestrator", exc.reason)
     store.checkpoint(env.run_id, "plan", team.plan.model_dump())
     out = {k: (team.results[a]["output"] if a in team.results else None)

@@ -1,5 +1,5 @@
-"""Harness PydanticAI: servidores MCP por stdio, filtro de tools por agente, hook antes/depois
-de cada tool, validação em código com 1 retry (ModelRetry) e resposta controlada.
+"""PydanticAI harness: MCP servers over stdio, per-agent tool filter, hook before/after
+each tool, code validation with 1 retry (ModelRetry) and a controlled response.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from sentinel import config, faults, trace
 from sentinel.harness import allowlist, injection, validation
 from sentinel.harness.recorder import Recorder
 
-MODEL_OVERRIDE: Any = None  # testes: TestModel/FunctionModel
+MODEL_OVERRIDE: Any = None  # tests: TestModel/FunctionModel
 _CLIENTS: list = []
 
 
@@ -39,7 +39,7 @@ def build_model():
 
 
 async def close_clients() -> None:
-    """Fecha os clientes HTTP antes de o event loop terminar (evita 'Event loop is closed')."""
+    """Closes the HTTP clients before the event loop ends (avoids 'Event loop is closed')."""
     while _CLIENTS:
         try:
             await _CLIENTS.pop().close()
@@ -96,9 +96,9 @@ def _hook(server: str):
     async def process_tool_call(ctx: RunContext[AgentDeps], call_tool, name: str, args: dict[str, Any]):
         deps = ctx.deps
         env, agent = deps.env, deps.agent
-        if not allowlist.allowed(agent, name):  # defesa em profundidade: o filtro já esconde a tool
+        if not allowlist.allowed(agent, name):  # defence in depth: the filter already hides the tool
             trace.emit(env.run_id, "tool_blocked", agent=agent, tool=name, input=args)
-            return {"error_code": "not_allowed", "message": f"{name} não é permitida a {agent}", "retryable": False}
+            return {"error_code": "not_allowed", "message": f"{name} is not allowed for {agent}", "retryable": False}
         result = _as_data(await call_tool(name, args))
         result, found = injection.screen_result(name, result)
         for f in found:
@@ -113,7 +113,7 @@ def _hook(server: str):
 
 
 class ServerPool:
-    """Arranca os servidores MCP (stdio) uma vez por run; cada agente vê só a sua allowlist."""
+    """Starts the MCP servers (stdio) once per run; each agent only sees its own allowlist."""
 
     def __init__(self, env: RunEnv, servers=("market", "portfolio", "swisslife")):
         self.env = env
@@ -152,8 +152,8 @@ class AgentFailed(Exception):
 async def run_agent(env: RunEnv, pool: ServerPool | None, agent_name: str, prompt_name: str, output_type, user_prompt: str,
                     tools: list | None = None, max_steps: int | None = None, extra: dict | None = None,
                     extra_check=None):
-    """Corre um agente com validação em código. Devolve o output validado ou levanta AgentFailed
-    (resposta controlada a cargo de quem chama)."""
+    """Runs an agent with code validation. Returns the validated output or raises AgentFailed
+    (the controlled response is up to the caller)."""
     check = validation.CHECKS.get(agent_name)
     forced = faults.get(env.scenario).get("force_invalid_output") or {}
     forced_agent = forced.get("agent") if isinstance(forced, dict) else forced
@@ -181,7 +181,7 @@ async def run_agent(env: RunEnv, pool: ServerPool | None, agent_name: str, promp
             env.recorder.failures.append({"agent": agent_name, "attempt": attempts["n"], "errors": errors})
             trace.emit(env.run_id, "specialist_failure", agent=agent_name, attempt=attempts["n"], errors=errors,
                        action="retry" if attempts["n"] == 1 else "give_up")
-            raise ModelRetry("O output foi rejeitado pela validação em código: " + "; ".join(errors) + ". Corrige e responde de novo.")
+            raise ModelRetry("The output was rejected by the code validation: " + "; ".join(errors) + ". Fix it and answer again.")
         return out
 
     steps = max_steps or allowlist.MAX_STEPS.get(agent_name, 10)

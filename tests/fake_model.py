@@ -1,11 +1,11 @@
-"""Modelo falso (FunctionModel) com guião por agente: testa o harness e os fluxos sem API key."""
+"""Fake model (FunctionModel) with a per-agent script: tests the harness and the flows without an API key."""
 
 from __future__ import annotations
 
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-HEADERS = {"agente único": "single", "Orchestrator": "orchestrator", "MarketIntel": "market_intel",
+HEADERS = {"single agent": "single", "Orchestrator": "orchestrator", "MarketIntel": "market_intel",
            "RiskExposure": "risk_exposure", "Strategy": "strategy"}
 
 
@@ -14,11 +14,11 @@ def _agent(info: AgentInfo) -> str:
     for k, v in HEADERS.items():
         if k in first:
             return v
-    raise AssertionError(f"agente desconhecido: {first}")
+    raise AssertionError(f"unknown agent: {first}")
 
 
 def scripted(script: dict[str, list], calls: list | None = None) -> FunctionModel:
-    """script[agent] = lista de passos: ("tools", [(nome, args), ...]) ou ("output", dict)."""
+    """script[agent] = list of steps: ("tools", [(name, args), ...]) or ("output", dict)."""
 
     def fn(messages, info: AgentInfo) -> ModelResponse:
         agent = _agent(info)
@@ -35,4 +35,4 @@ def scripted(script: dict[str, list], calls: list | None = None) -> FunctionMode
 
 
 MINIMAL_SINGLE = [("tools", [("compute_exposure", {}), ("compute_goal_risk", {})]),
-                  ("output", {"status": "ok", "summary": "Resumo.", "risk": {"status": "ok", "key_findings": ["ok"]}})]
+                  ("output", {"status": "ok", "summary": "Summary.", "risk": {"status": "ok", "key_findings": ["ok"]}})]

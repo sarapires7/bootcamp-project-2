@@ -1,4 +1,4 @@
-"""Métricas agregadas de uma fotografia: exposição, reserva e objetivos."""
+"""Aggregate metrics of a snapshot: exposure, reserve and goals."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def portfolio_metrics(s: Snapshot) -> dict:
 
 
 def ips_violation_map(m: dict) -> dict[str, float]:
-    """Mapa {chave: severidade} das violações da IPS (emitente, setor, reserva, objetivos)."""
+    """Map {key: severity} of the IPS violations (issuer, sector, reserve, goals)."""
     out = {f"{v['type']}:{v['ref']}": v["value"] - v["limit"] for v in m["violations"]}
     if m["reserve"]["shortfall_chf"] > 0:
         out["reserve_below"] = m["reserve"]["shortfall_chf"]

@@ -1,7 +1,7 @@
 [project]
 name = "portfolio-sentinel"
 version = "0.1.0"
-description = "Portfolio Sentinel: vigia os teus planos, não o mercado."
+description = "Portfolio Sentinel: watches your plans, not the market."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

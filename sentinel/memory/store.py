@@ -1,12 +1,12 @@
-"""Memória entre execuções, com retenção, recuperação filtrada e isolamento por leitor (em código).
+"""Memory across runs, with retention, filtered recall and per-reader isolation (in code).
 
-| tipo            | validade                                  | quem lê       |
+| type            | validity                                  | who reads     |
 |-----------------|-------------------------------------------|---------------|
-| research        | 7 dias (depois é ignorada e reverificada) | market_intel  |
-| decision        | permanente                                | strategy      |
-| reported_signal | 30 dias (apagado no início do daily)      | triage        |
+| research        | 7 days (then ignored and re-checked)      | market_intel  |
+| decision        | permanent                                 | strategy      |
+| reported_signal | 30 days (purged at the start of daily)    | triage        |
 
-O agente único (v1/v2) faz o papel de MarketIntel e Strategy, por isso lê research + decision.
+The single agent (v1/v2) plays the role of MarketIntel and Strategy, so it reads research + decision.
 """
 
 from __future__ import annotations
@@ -47,9 +47,9 @@ def _rows(types: set[str]) -> list[dict]:
 
 
 def recall(reader: str, today: date, assets: list[str] | None = None, limit: int = 8) -> dict:
-    """Memórias válidas para um leitor. As expiradas nunca vêm como facto: só como aviso para reverificar."""
+    """Valid memories for a reader. Expired ones never come as fact: only as a warning to re-check."""
     if reader not in READERS:
-        raise MemoryAccessError(f"{reader} não pode ler memória")
+        raise MemoryAccessError(f"{reader} is not allowed to read memory")
     items, expired = [], []
     for r in _rows(READERS[reader]):
         if r["superseded_by"] is not None:
@@ -60,7 +60,7 @@ def recall(reader: str, today: date, assets: list[str] | None = None, limit: int
             continue
         if r["valid_until"] and r["valid_until"] < today.isoformat():
             expired.append({"id": r["id"], "type": r["type"], "asset": r["asset"], "created_at": r["created_at"],
-                            "status": "expired — não é facto atual; reverifica"})
+                            "status": "expired — not a current fact; re-check"})
             continue
         items.append(r)
     items = items[:limit]

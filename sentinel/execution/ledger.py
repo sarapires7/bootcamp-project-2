@@ -1,7 +1,7 @@
-"""Ledger SQLite do broker simulado: tabelas `orders` e `positions`, transações atómicas.
+"""SQLite ledger of the simulated broker: `orders` and `positions` tables, atomic transactions.
 
-É a fonte de verdade das posições. O servidor MCP `broker` é o único que escreve aqui
-(além de `reset`/`import`, que semeiam o estado inicial).
+It is the source of truth for positions. The `broker` MCP server is the only one that writes here
+(besides `reset`/`import`, which seed the initial state).
 """
 
 from __future__ import annotations
@@ -84,7 +84,7 @@ def order_by_key(key: str) -> dict | None:
 
 
 def apply_order(key: str, ticker: str, side: str, quantity: float, price: float, currency: str, fx: float, trade_date: str) -> dict:
-    """Executa uma ordem numa transação atómica. Idempotente pela chave."""
+    """Executes an order in an atomic transaction. Idempotent by key."""
     conn = connect()
     try:
         conn.execute("BEGIN IMMEDIATE")
@@ -103,10 +103,10 @@ def apply_order(key: str, ticker: str, side: str, quantity: float, price: float,
             held = pos["quantity"] if pos else 0.0
             if side == "sell" and quantity > held + 1e-9:
                 conn.execute("ROLLBACK")
-                return {"error_code": "insufficient_position", "message": f"Venda de {quantity} {ticker} > posição {held}", "retryable": False}
+                return {"error_code": "insufficient_position", "message": f"Sale of {quantity} {ticker} > position {held}", "retryable": False}
             if side == "buy" and cash_qty + cash_delta < -1e-6:
                 conn.execute("ROLLBACK")
-                return {"error_code": "insufficient_cash", "message": "Cash insuficiente", "retryable": False}
+                return {"error_code": "insufficient_cash", "message": "Insufficient cash", "retryable": False}
             new_qty = held + quantity if side == "buy" else held - quantity
             if pos:
                 conn.execute("UPDATE positions SET quantity=? WHERE ticker=?", (new_qty, ticker))

@@ -1,4 +1,4 @@
-"""Contratos entre o orquestrador e os especialistas (v3)."""
+"""Contracts between the orchestrator and the specialists (v3)."""
 
 from __future__ import annotations
 

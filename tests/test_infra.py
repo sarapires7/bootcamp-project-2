@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_no_wallclock_calls():
-    """O 'hoje' vem sempre do Clock injetado."""
+    """'Today' always comes from the injected Clock."""
     pattern = re.compile(r"datetime\.now\(|date\.today\(|datetime\.today\(|datetime\.utcnow\(")
     offenders = []
     for folder in ("sentinel", "mcp_servers", "evals"):

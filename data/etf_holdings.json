@@ -10,7 +10,7 @@
     {"issuer": "Tesla", "weight": 0.018, "sector": "Consumer Discretionary"},
     {"issuer": "Berkshire Hathaway", "weight": 0.017, "sector": "Financials"},
     {"issuer": "JPMorgan Chase", "weight": 0.014, "sector": "Financials"},
-    {"issuer": "Outros", "weight": 0.616, "sector": "Outros (não classificado)"}
+    {"issuer": "Other", "weight": 0.616, "sector": "Other (unclassified)"}
   ]},
   "SWDA": {"as_of": "2026-10-31", "holdings": [
     {"issuer": "NVIDIA", "ticker": "NVDA", "weight": 0.055, "sector": "Technology"},
@@ -23,7 +23,7 @@
     {"issuer": "Tesla", "weight": 0.012, "sector": "Consumer Discretionary"},
     {"issuer": "JPMorgan Chase", "weight": 0.010, "sector": "Financials"},
     {"issuer": "Nestlé", "ticker": "NESN", "weight": 0.004, "sector": "Consumer Staples"},
-    {"issuer": "Outros", "weight": 0.739, "sector": "Outros (não classificado)"}
+    {"issuer": "Other", "weight": 0.739, "sector": "Other (unclassified)"}
   ]},
   "TECH": {"as_of": "2026-10-31", "holdings": [
     {"issuer": "NVIDIA", "ticker": "NVDA", "weight": 0.220, "sector": "Technology"},
@@ -36,7 +36,7 @@
     {"issuer": "Adobe", "weight": 0.020, "sector": "Technology"},
     {"issuer": "Cisco", "weight": 0.020, "sector": "Technology"},
     {"issuer": "Intel", "weight": 0.015, "sector": "Technology"},
-    {"issuer": "Outros", "weight": 0.245, "sector": "Outros (não classificado)"}
+    {"issuer": "Other", "weight": 0.245, "sector": "Other (unclassified)"}
   ]},
   "CHSPI": {"as_of": "2026-10-31", "holdings": [
     {"issuer": "Nestlé", "ticker": "NESN", "weight": 0.150, "sector": "Consumer Staples"},
@@ -49,6 +49,6 @@
     {"issuer": "Holcim", "weight": 0.030, "sector": "Materials"},
     {"issuer": "Swiss Re", "weight": 0.025, "sector": "Financials"},
     {"issuer": "Lonza", "weight": 0.025, "sector": "Health Care"},
-    {"issuer": "Outros", "weight": 0.300, "sector": "Outros (não classificado)"}
+    {"issuer": "Other", "weight": 0.300, "sector": "Other (unclassified)"}
   ]}
 }

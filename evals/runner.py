@@ -1,4 +1,4 @@
-"""Runner de evals: `sentinel eval --version vX [--repeat N]` (padrão da sessão 6: repetições e taxa de sucesso)."""
+"""Eval runner: `sentinel eval --version vX [--repeat N]` (session 6 pattern: repetitions and success rate)."""
 
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ def run_case(case: dict, version: str) -> dict:
                 from datetime import date as d
 
                 memory.write(m["type"], m["content"], d.fromisoformat(m["created_at"]), asset=m.get("asset"), source="tool")
-    except Exception as exc:  # um caso que rebenta conta como falha, com o erro registado
+    except Exception as exc:  # a case that crashes counts as a failure, with the error recorded
         error = f"{type(exc).__name__}: {exc}"
     from evals import checks as C
 
@@ -91,7 +91,7 @@ def run_case(case: dict, version: str) -> dict:
         try:
             ok, detail = C.REGISTRY[name](ctx, param) if not error else (False, error)
         except Exception as exc:
-            ok, detail = False, f"erro na verificação: {type(exc).__name__}: {exc}"
+            ok, detail = False, f"error in the check: {type(exc).__name__}: {exc}"
         results[name] = {"passed": bool(ok), "detail": detail}
     usage = {"input_tokens": 0, "output_tokens": 0, "llm_calls": 0, "tool_calls": 0, "memory_tokens": 0, "cost_usd": 0.0, "per_agent": {}}
     for r in ctx["reports"]:
@@ -145,5 +145,5 @@ def run_suite(version: str, repeat: int = 3, only: list[str] | None = None) -> P
     path = config.RESULTS_DIR / version / f"{out['timestamp']}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, indent=1, ensure_ascii=False, default=str))
-    console.print(f"Resultados: {path}")
+    console.print(f"Results: {path}")
     return path

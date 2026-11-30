@@ -1,5 +1,5 @@
 id: investigation_crash
-description: O processo morre depois do RiskExposure (retoma da investigação, v3).
+description: The process dies after RiskExposure (investigation resume, v3).
 days:
 - '2026-11-24'
 default_date: '2026-11-24'

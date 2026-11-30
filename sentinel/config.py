@@ -1,6 +1,6 @@
-"""Configuração central: caminhos, modelo, versão e preços por token.
+"""Central configuration: paths, model, version and per-token prices.
 
-Os segredos vêm só de `.env` (carregado aqui sem dependências extra).
+Secrets come only from `.env` (loaded here with no extra dependencies).
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ VERSIONS = ("v1", "v2", "v3")
 def version() -> str:
     v = os.environ.get("SENTINEL_VERSION", "v3")
     if v not in VERSIONS:
-        raise ValueError(f"SENTINEL_VERSION inválida: {v}")
+        raise ValueError(f"Invalid SENTINEL_VERSION: {v}")
     return v
 
 
@@ -57,7 +57,7 @@ def features(v: str | None = None) -> dict[str, bool]:
     return {"memory": level >= 1, "policy": level >= 1, "execution": level >= 1, "daily": level >= 1, "multiagent": level >= 2}
 
 
-# USD por 1M tokens (input, output). Estimativa; ajusta se o preço mudar.
+# USD per 1M tokens (input, output). An estimate; adjust it if the price changes.
 PRICING = {
     "gpt-4.1-mini": (0.40, 1.60),
     "gpt-4.1": (2.00, 8.00),

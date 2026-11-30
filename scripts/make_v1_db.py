@@ -1,7 +1,7 @@
-"""Gera o SQLite sintético do SwissLife v1 (`data/swisslife_v1.sqlite`) e os overrides dos cenários.
+"""Generates the synthetic SwissLife v1 SQLite (`data/swisslife_v1.sqlite`) and the scenario overrides.
 
-Usa EXATAMENTE o `CREATE TABLE contracts` de `reference/extract.py` (copiado abaixo e
-verificado por `tests/test_v1_schema.py`).
+Uses EXACTLY the `CREATE TABLE contracts` from `reference/extract.py` (copied below and
+verified by `tests/test_infra.py`). The contract excerpts stay in their original language (DE/FR).
 """
 
 from __future__ import annotations
@@ -123,7 +123,7 @@ def main() -> None:
     write_db(ROOT / "data" / "swisslife_v1.sqlite", BASE)
     write_db(ROOT / "data" / "scenarios" / "low_reserve" / "swisslife_v1.sqlite", BASE + [LEASING])
     write_db(ROOT / "data" / "scenarios" / "missing_cost" / "swisslife_v1.sqlite", BASE + [HOUSEHOLD_NULL])
-    print("SQLite v1 gerado.")
+    print("v1 SQLite generated.")
 
 
 if __name__ == "__main__":

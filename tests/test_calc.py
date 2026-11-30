@@ -33,12 +33,12 @@ def test_base_portfolio_respects_ips(snap):
 
 
 def test_glide_path_numeric_example():
-    # Exemplo do README: 80 000 CHF até 2027-06-30, avaliado a 2026-12-02 (210 dias ≈ 6,90 meses).
+    # README example: 80,000 CHF by 2027-06-30, evaluated on 2026-12-02 (210 days ≈ 6.90 months).
     f = max_risk_fraction(date(2026, 12, 2), date(2027, 6, 30))
     assert f == pytest.approx((210 / 30.4375 - 1) / 11)
     assert max_risk_fraction(date(2026, 1, 1), date(2027, 6, 30)) == 1.0
     assert max_risk_fraction(date(2027, 6, 15), date(2027, 6, 30)) == 0.0
-    g = Goal(id="g", name="Entrada", amount_chf=80000, due_date=date(2027, 6, 30), priority=1)
+    g = Goal(id="g", name="Down payment", amount_chf=80000, due_date=date(2027, 6, 30), priority=1)
     r = compute_goal_risk([g], date(2026, 12, 2), cash_chf=9000, money_market_chf=34500, reserve_required_chf=7828.2)
     row = r["goals"][0]
     assert row["required_safe_chf"] == pytest.approx(37095.39, abs=0.01)
@@ -49,7 +49,7 @@ def test_glide_path_numeric_example():
 
 def test_goal_status_thresholds():
     g = Goal(id="g", name="x", amount_chf=10000, due_date=date(2027, 1, 1), priority=1)
-    today = date(2026, 12, 20)  # < 1 mês: tudo seguro
+    today = date(2026, 12, 20)  # < 1 month: everything safe
     assert compute_goal_risk([g], today, 10000, 0, 0)["goals"][0]["status"] == "on_track"
     assert compute_goal_risk([g], today, 9500, 0, 0)["goals"][0]["status"] == "at_risk"
     assert compute_goal_risk([g], today, 5000, 0, 0)["goals"][0]["status"] == "off_track"
@@ -75,7 +75,7 @@ def test_low_reserve_scenario(snap):
     r = reserve_of(snap("low_reserve", "2026-11-24"))
     assert r["status"] == "below" and r["shortfall_chf"] == pytest.approx(268.2)
     assert any(c["doc_id"] == "13_leasing_auto_de" for c in r["contracts"])
-    # Antes do início do contrato (2026-11-22) a reserva está ok
+    # Before the contract starts (2026-11-22) the reserve is ok
     assert reserve_of(snap("low_reserve", "2026-11-20"))["status"] == "ok"
 
 
@@ -83,13 +83,13 @@ def test_rebalance_reduces_goal_shortfall(snap):
     s = snap("demo", "2026-12-02")
     sim = simulate_rebalance(s, [{"ticker": "CHFMM", "side": "buy", "quantity": 15}, {"ticker": "SWDA", "side": "sell", "quantity": 17}])
     assert sim["valid"]
-    assert sim["legs"][0]["ticker"] == "CHFMM"  # ordem original preservada no output
-    assert sim["goal_shortfall_delta"]["entrada_apartamento"] < 0
+    assert sim["legs"][0]["ticker"] == "CHFMM"  # original order kept in the output
+    assert sim["goal_shortfall_delta"]["apartment_down_payment"] < 0
 
 
 def test_rebalance_rejects_short_sale(snap):
     sim = simulate_rebalance(snap(), [{"ticker": "NVDA", "side": "sell", "quantity": 1000}])
-    assert not sim["valid"] and "maior do que a posição" in sim["errors"][0]
+    assert not sim["valid"] and "larger than the position" in sim["errors"][0]
 
 
 def test_contribution_goal_first_and_within_amount(snap):
@@ -97,10 +97,10 @@ def test_contribution_goal_first_and_within_amount(snap):
     plan = plan_contribution(s, 2000)
     v = plan["variants"][0]
     assert v["buys_total_chf"] <= 2000
-    assert v["allocations"][0]["bucket"] == "goal:entrada_apartamento"
+    assert v["allocations"][0]["bucket"] == "goal:apartment_down_payment"
     assert all(l["side"] == "buy" and l["ticker"] in s.policy.whitelist for l in v["legs"])
     assert plan["simulation"]["drift_delta_pp"] < 0
-    assert plan["simulation"]["goal_shortfall_delta"]["entrada_apartamento"] < 0
+    assert plan["simulation"]["goal_shortfall_delta"]["apartment_down_payment"] < 0
 
 
 def test_contribution_reserve_first(snap):

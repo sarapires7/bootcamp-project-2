@@ -1,12 +1,12 @@
-# Objetivos com data. Configuração versionada, não é memória.
+# Dated goals. Versioned configuration, not memory.
 goals:
-  - id: entrada_apartamento
-    name: Entrada do apartamento
+  - id: apartment_down_payment
+    name: Apartment down payment
     amount_chf: 80000
     due_date: 2027-06-30
-    priority: 1          # 1 = mais alta
-  - id: fundo_viagem
-    name: Viagem sabática
+    priority: 1          # 1 = highest
+  - id: sabbatical_trip
+    name: Sabbatical trip
     amount_chf: 6000
     due_date: 2028-09-30
     priority: 2

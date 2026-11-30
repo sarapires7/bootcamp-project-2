@@ -1,4 +1,4 @@
-"""Exposição: classes vs perfil (drift), emitentes e setores com look-through, moedas, violações da IPS."""
+"""Exposure: classes vs profile (drift), issuers and sectors with look-through, currencies, IPS violations."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from sentinel.calc.lookthrough import OTHERS, lookthrough, value_positions
 from sentinel.calc.snapshot import Snapshot
 from sentinel.schemas.domain import ASSET_CLASSES
 
-UNCLASSIFIED = "Outros (não classificado)"
+UNCLASSIFIED = "Other (unclassified)"
 NON_LIMIT_SECTORS = {UNCLASSIFIED, "Money Market", "Cash"}
 
 

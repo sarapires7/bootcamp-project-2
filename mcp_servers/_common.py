@@ -1,4 +1,4 @@
-"""Base comum dos servidores MCP: contexto (data simulada, cenário), faults e erros estruturados."""
+"""Common base of the MCP servers: context (simulated date, scenario), faults and structured errors."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def error(code: str, message: str, retryable: bool = False) -> dict:
 
 
 def guarded(fn):
-    """Aplica faults por tool e converte exceções em erros estruturados {error_code, message, retryable}."""
+    """Applies per-tool faults and turns exceptions into structured errors {error_code, message, retryable}."""
 
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):

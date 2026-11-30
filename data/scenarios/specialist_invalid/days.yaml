@@ -1,5 +1,5 @@
 id: specialist_invalid
-description: O output do RiskExposure é substituído por um inválido (2 vezes).
+description: The RiskExposure output is replaced by an invalid one (twice).
 days:
 - '2026-11-24'
 default_date: '2026-11-24'

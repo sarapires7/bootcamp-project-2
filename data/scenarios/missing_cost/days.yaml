@@ -1,5 +1,5 @@
 id: missing_cost
-description: Contrato com custo mensal NULL no v1.
+description: Contract with a NULL monthly cost in v1.
 days:
 - '2026-11-24'
 default_date: '2026-11-24'

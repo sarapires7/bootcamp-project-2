@@ -1,4 +1,4 @@
-"""Modelos de domínio: instrumentos, carteira, política, objetivos, contratos, sinais e propostas."""
+"""Domain models: instruments, portfolio, policy, goals, contracts, signals and proposals."""
 
 from __future__ import annotations
 

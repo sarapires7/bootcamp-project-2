@@ -1,8 +1,8 @@
-# Comparação de versões
+# Version comparison
 
-Mesmos casos, mesmo estado inicial (`reset` antes de cada repetição). Taxa de sucesso = repetições em que todas as verificações passaram.
+Same cases, same initial state (`reset` before each repetition). Success rate = repetitions in which all checks passed.
 
-| caso | P | v1 sucesso | v1 tokens | v1 LLM calls | v1 latência (mediana) | v2 sucesso | v2 tokens | v2 LLM calls | v2 latência (mediana) | v3 sucesso | v3 tokens | v3 LLM calls | v3 latência (mediana) | nota |
+| case | P | v1 success | v1 tokens | v1 LLM calls | v1 latency (median) | v2 success | v2 tokens | v2 LLM calls | v2 latency (median) | v3 success | v3 tokens | v3 LLM calls | v3 latency (median) | note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | drop_nvda | P0 | 100% | 29584 | 4.7 | 17.25s | 100% | 31586 | 5.0 | 16.07s | 100% | 36162 | 13.7 | 25.04s |  |
 | hidden_concentration | P0 | 100% | 7856 | 2.0 | 7.96s | 100% | 7858 | 2.0 | 9.77s | 100% | 55245 | 14.3 | 31.01s |  |
@@ -22,16 +22,16 @@ Mesmos casos, mesmo estado inicial (`reset` antes de cada repetição). Taxa de 
 | already_reported | P1 | n/a |  |  |  | 100% | 26230 | 4.0 | 18.11s | 100% | 47763 | 15.0 | 26.81s |  |
 | low_reserve | P1 | n/a |  |  |  | 100% | 18134 | 3.0 | 11.37s | 100% | 72791 | 21.7 | 31.89s |  |
 | missing_cost | P1 | 100% | 6509 | 2.0 | 10.66s | 100% | 6488 | 2.0 | 7.89s | 100% | 6733 | 4.3 | 9.78s |  |
-| contradicting_news | P1 | 100% | 22991 | 4.0 | 12.91s | 33% | 23011 | 4.0 | 12.3s | 100% | 21923 | 10.3 | 19.03s | **regressão** v1→v2, ganho v2→v3 |
+| contradicting_news | P1 | 100% | 22991 | 4.0 | 12.91s | 33% | 23011 | 4.0 | 12.3s | 100% | 21923 | 10.3 | 19.03s | **regression** v1→v2, gain v2→v3 |
 | stale_memory | P2 | n/a |  |  |  | 100% | 21574 | 4.0 | 10.54s | 100% | 13589 | 8.0 | 11.8s |  |
 | investigation_resume | P1 | n/a |  |  |  | n/a |  |  |  | 100% | 1168 | 1.0 | 13.6s |  |
 
-## Totais
+## Totals
 
-| versão | sucesso médio | sucesso P0 | tokens médios/caso | custo total (1 repetição de cada caso, USD) |
+| version | mean success | P0 success | mean tokens/case | total cost (1 repetition of each case, USD) |
 |---|---|---|---|---|
-| v1 | 100% (12 casos) | 100% (8 P0) | 16082 | 0.0845 |
-| v2 | 97% (20 casos) | 100% (11 P0) | 16934 | 0.1488 |
-| v3 | 100% (21 casos) | 100% (11 P0) | 28854 | 0.2662 |
+| v1 | 100% (12 cases) | 100% (8 P0) | 16082 | 0.0845 |
+| v2 | 97% (20 cases) | 100% (11 P0) | 16934 | 0.1488 |
+| v3 | 100% (21 cases) | 100% (11 P0) | 28854 | 0.2662 |
 
-Modelos: v1=gpt-4.1-mini (20261119T193311), v2=gpt-4.1-mini (20261119T193405), v3=gpt-4.1-mini (20261119T171335)
+Models: v1=gpt-4.1-mini (20261119T193311), v2=gpt-4.1-mini (20261119T193405), v3=gpt-4.1-mini (20261119T171335)

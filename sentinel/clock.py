@@ -1,9 +1,9 @@
-"""Clock injetado. É o único sítio que conhece o "hoje" do sistema.
+"""Injected clock. It is the only place that knows the system's "today".
 
-Nenhum outro módulo pode chamar o relógio do sistema para saber a data:
-o teste `tests/test_no_wallclock.py` procura essas chamadas.
-`wall_timestamp()` existe só para metadados (nomes de ficheiros de resultados
-e latência) e nunca decide nada no domínio.
+No other module may call the system clock to find out the date:
+the test `tests/test_infra.py` searches for those calls.
+`wall_timestamp()` exists only for metadata (result file names
+and latency) and never decides anything in the domain.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ def today() -> date:
     env = os.environ.get("SENTINEL_DATE")
     if env:
         return date.fromisoformat(env)
-    raise RuntimeError("Clock sem data: usa --date ou set_today().")
+    raise RuntimeError("Clock has no date: use --date or set_today().")
 
 
 def is_set() -> bool:
@@ -40,7 +40,7 @@ def plus_days(days: int, base: date | None = None) -> date:
 
 
 def wall_timestamp() -> str:
-    """Só para metadados (ex.: nome do ficheiro de resultados)."""
+    """Only for metadata (e.g. the results file name)."""
     return time.strftime("%Y%m%dT%H%M%S")
 
 

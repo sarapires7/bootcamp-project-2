@@ -1,8 +1,8 @@
-"""Recomendação de dinheiro novo: regras do utilizador, nunca previsões.
+"""New-money recommendation: the user's rules, never forecasts.
 
-Ordem: 1) reserva mínima em falta (fica em cash); 2) défice dos objetivos, por prioridade,
-em ativos seguros (ETF monetário); 3) o resto pelas classes mais abaixo do peso-alvo,
-proporcional ao défice, com o ETF da whitelist mapeado para cada classe.
+Order: 1) missing minimum reserve (stays in cash); 2) goal shortfall, by priority,
+in safe assets (money-market ETF); 3) the rest to the classes furthest below target weight,
+proportional to the deficit, using the whitelisted ETF mapped to each class.
 """
 
 from __future__ import annotations
@@ -19,16 +19,16 @@ from sentinel.schemas.domain import ASSET_CLASSES
 def _instrument_for(s: Snapshot, cls: str) -> tuple[str | None, float | None, str | None]:
     t = s.policy.class_instruments.get(cls)
     if not t or t not in s.policy.whitelist:
-        return None, None, f"classe {cls} sem instrumento na whitelist"
+        return None, None, f"class {cls} has no instrument in the whitelist"
     q = s.prices.get(t)
     if q is None or q.stale:
-        return None, None, f"{t} sem preço válido (stale ou em falta)"
+        return None, None, f"{t} has no valid price (stale or missing)"
     return t, s.price_chf(t), None
 
 
 def plan_contribution(s: Snapshot, amount_chf: float) -> dict:
     if amount_chf <= 0:
-        return {"error_code": "invalid_amount", "message": "O montante tem de ser positivo", "retryable": False}
+        return {"error_code": "invalid_amount", "message": "The amount must be positive", "retryable": False}
     remain = float(amount_chf)
     allocations, notes = [], []
     buys: dict[str, dict] = {}
@@ -43,16 +43,16 @@ def plan_contribution(s: Snapshot, amount_chf: float) -> dict:
         b["buckets"].append({"bucket": bucket, "rule": rule, "units": units})
         return units * px
 
-    # 1) reserva
+    # 1) reserve
     reserve = reserve_of(s)
     if reserve["shortfall_chf"] > 0 and remain > 0:
         a = round(min(remain, reserve["shortfall_chf"]), 2)
         remain -= a
         cash_kept += a
         allocations.append({"bucket": "reserve", "rule": "reserve", "amount_chf": a,
-                            "detail": f"reserva mínima em falta: {reserve['shortfall_chf']:.2f} CHF (fica em cash)",
+                            "detail": f"missing minimum reserve: {reserve['shortfall_chf']:.2f} CHF (kept in cash)",
                             "contracts": [c["doc_id"] for c in reserve["contracts"]]})
-    # 2) objetivos
+    # 2) goals
     goals = goals_of(s, reserve)
     mm_ticker, mm_px, mm_err = _instrument_for(s, "money_market_cash")
     for g in goals["goals"]:
@@ -68,16 +68,16 @@ def plan_contribution(s: Snapshot, amount_chf: float) -> dict:
         cash_kept += kept
         remain -= a
         allocations.append({"bucket": f"goal:{g['goal_id']}", "rule": "goal", "amount_chf": round(a, 2),
-                            "detail": f"{g['name']}: défice de {g['shortfall_chf']:.2f} CHF face ao glide path",
+                            "detail": f"{g['name']}: shortfall of {g['shortfall_chf']:.2f} CHF against the glide path",
                             "spent_chf": round(spent, 2), "kept_in_cash_chf": kept})
-    # 3) classes abaixo do peso-alvo
+    # 3) classes below target weight
     if remain > 0.01:
         valued = value_positions(s)
         total_after = valued["total_value_chf"] + amount_chf
         values = {c: 0.0 for c in ASSET_CLASSES}
         for r in valued["positions"]:
             values[r["asset_class"]] += r["value_chf"]
-        values["money_market_cash"] += amount_chf - remain  # o que já foi para reserva/objetivos
+        values["money_market_cash"] += amount_chf - remain  # what already went to reserve/goals
         targets = s.policy.targets
         deficits = {c: max(targets[c] * total_after - values[c], 0.0) for c in ASSET_CLASSES}
         tot_def = sum(deficits.values())
@@ -95,7 +95,7 @@ def plan_contribution(s: Snapshot, amount_chf: float) -> dict:
                 notes.append(err)
             remain -= spent
             allocations.append({"bucket": f"class:{c}", "rule": "profile", "amount_chf": round(share, 2),
-                                "detail": f"{c} abaixo do alvo do perfil {s.policy.active_profile} em {deficits[c]:.2f} CHF",
+                                "detail": f"{c} below the {s.policy.active_profile} profile target by {deficits[c]:.2f} CHF",
                                 "spent_chf": round(spent, 2)})
         cash_kept += remain
         remain = 0.0
@@ -108,5 +108,5 @@ def plan_contribution(s: Snapshot, amount_chf: float) -> dict:
                       "cash_kept_chf": round(cash_kept, 2), "buys_total_chf": round(sum(l["value_chf"] for l in legs), 2)}],
         "notes": notes,
         "simulation": {k: sim[k] for k in ("valid", "errors", "before", "after", "goal_shortfall_delta", "drift_delta_pp", "ips")},
-        "disclaimer": "Recomendação calculada só a partir das regras do utilizador (perfil, objetivos, reserva, whitelist). Não é uma previsão nem aconselhamento financeiro.",
+        "disclaimer": "Recommendation computed only from the user's rules (profile, goals, reserve, whitelist). It is not a forecast or financial advice.",
     }

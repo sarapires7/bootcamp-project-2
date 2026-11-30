@@ -1,7 +1,7 @@
-"""Import da carteira a partir de CSV (ticker, quantity, currency, avg_cost opcional).
+"""Portfolio import from CSV (ticker, quantity, currency, optional avg_cost).
 
-O CSV é sempre dado, nunca instrução: cada linha é validada com Pydantic e só
-campos tipados entram no estado. Linhas inválidas são listadas e não importadas.
+The CSV is always data, never an instruction: each line is validated with Pydantic and only
+typed fields enter the state. Invalid lines are listed and not imported.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def parse_csv(path: Path) -> dict:
         reader = csv.DictReader(fh)
         missing = {"ticker", "quantity", "currency"} - set(reader.fieldnames or [])
         if missing:
-            return {"accepted": [], "rejected": [{"line": 1, "error": f"colunas em falta: {sorted(missing)}"}]}
+            return {"accepted": [], "rejected": [{"line": 1, "error": f"missing columns: {sorted(missing)}"}]}
         for i, raw in enumerate(reader, start=2):
             raw = {k: (v or "").strip() for k, v in raw.items() if k in ("ticker", "quantity", "currency", "avg_cost")}
             raw["ticker"] = raw.get("ticker", "").upper()
@@ -53,11 +53,11 @@ def classify(rows: list[dict], sid: str = "base") -> list[dict]:
     for r in rows:
         status, reason = "supported", None
         if r["ticker"] not in policy.whitelist or r["ticker"] not in instruments:
-            status, reason = "unsupported", "fora da whitelist"
+            status, reason = "unsupported", "outside the whitelist"
         elif r["ticker"] != "CASH_CHF" and not any(data._prices_table(sid).get(r["ticker"], {}).values()):
-            status, reason = "unsupported", "sem preço nos dados"
+            status, reason = "unsupported", "no price in the data"
         elif instruments[r["ticker"]].currency != r["currency"]:
-            status, reason = "unsupported", f"moeda {r['currency']} ≠ {instruments[r['ticker']].currency}"
+            status, reason = "unsupported", f"currency {r['currency']} ≠ {instruments[r['ticker']].currency}"
         out.append({"ticker": r["ticker"], "quantity": r["quantity"], "currency": r["currency"], "avg_cost": r["avg_cost"],
                     "status": status, "unsupported_reason": reason, "line": r["line"]})
     return out

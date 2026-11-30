@@ -1,4 +1,4 @@
-"""Especialistas (v3): MarketIntel, RiskExposure e Strategy. Cada um recebe um TaskContract."""
+"""Specialists (v3): MarketIntel, RiskExposure and Strategy. Each one receives a TaskContract."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ OUTPUTS = {"market_intel": MarketReport, "risk_exposure": RiskReport, "strategy"
 
 
 def task_prompt(contract: TaskContract, header: str, extra: str = "") -> str:
-    body = [header, f"\nTarefa {contract.task_id} — objetivo: {contract.objective}",
+    body = [header, f"\nTask {contract.task_id} — objective: {contract.objective}",
             f"Inputs: {json.dumps(contract.inputs, ensure_ascii=False, default=str)}",
-            f"Tools permitidas: {', '.join(contract.allowed_tools)}. Máximo de passos: {contract.max_steps}."]
+            f"Allowed tools: {', '.join(contract.allowed_tools)}. Maximum steps: {contract.max_steps}."]
     if extra:
         body.append(extra)
     return "\n".join(body)

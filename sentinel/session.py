@@ -1,4 +1,4 @@
-"""Sessão local: cenário ativo e última data simulada (state/session.json)."""
+"""Local session: active scenario and last simulated date (state/session.json)."""
 
 from __future__ import annotations
 
@@ -24,13 +24,13 @@ def save(**changes) -> dict:
 
 
 def activate(scenario: str | None, date_str: str | None) -> tuple[str, str]:
-    """Resolve cenário e data (flags > sessão > default do cenário) e fixa o Clock."""
+    """Resolves scenario and date (flags > session > scenario default) and sets the Clock."""
     from sentinel import data as data_mod
 
     sess = load()
     sid = scenario or sess.get("scenario") or "base"
     if not (config.SCENARIOS_DIR / sid).is_dir():
-        raise ValueError(f"Cenário desconhecido: {sid}")
+        raise ValueError(f"Unknown scenario: {sid}")
     d = date_str or (sess.get("today") if not scenario or scenario == sess.get("scenario") else None) or data_mod.scenario_days(sid)["default_date"]
     clock.set_today(d)
     import os

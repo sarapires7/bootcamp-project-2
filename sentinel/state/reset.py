@@ -1,4 +1,4 @@
-"""`sentinel reset`: recria o estado inicial (ledger, base de dados do Sentinel, faults disparadas)."""
+"""`sentinel reset`: recreates the initial state (ledger, Sentinel database, fired faults)."""
 
 from __future__ import annotations
 

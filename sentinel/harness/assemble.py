@@ -1,12 +1,12 @@
-"""Montagem do relatório final pelo código: os campos numéricos vêm dos resultados das tools
-registados pelo harness; o agente só contribui com interpretação e escolhas."""
+"""Final report assembly by the code: the numeric fields come from the tool results
+recorded by the harness; the agent only contributes interpretation and choices."""
 
 from __future__ import annotations
 
 from sentinel.harness.recorder import Recorder
 
-DISCLAIMER = ("As recomendações seguem só as regras definidas pelo utilizador (perfil, objetivos, reserva, whitelist). "
-              "Não são previsões de mercado nem aconselhamento financeiro.")
+DISCLAIMER = ("Recommendations follow only the rules defined by the user (profile, goals, reserve, whitelist). "
+              "They are not market forecasts or financial advice.")
 
 
 def _market_numbers(rec: Recorder) -> dict:
@@ -64,18 +64,18 @@ def build_report(*, run_id: str, version: str, scenario: str, today: str, reques
     mnum = _market_numbers(rec)
     rnum = _risk_numbers(rec)
     for agent, reason in failed.items():
-        missing.append({"part": agent, "reason": f"especialista falhou a validação depois de 1 retry: {reason[:300]}"})
+        missing.append({"part": agent, "reason": f"specialist failed validation after 1 retry: {reason[:300]}"})
     for e in rec.errors():
         missing.append({"part": e["tool"], "reason": f"{e['error_code']}: {e['message']}"})
     if mnum["stale"]:
-        missing.append({"part": "prices", "reason": f"preços stale (não usados como facto): {mnum['stale']}"})
+        missing.append({"part": "prices", "reason": f"stale prices (not used as fact): {mnum['stale']}"})
     had_any = bool(mnum["prices"] or rnum)
     if not had_any and status == "ok":
         status = "no_evidence"
     if failed and status == "ok":
         status = "partial"
-    if status == "no_evidence" and not summary.lower().startswith("sem evidência"):
-        summary = "Sem evidência suficiente: " + summary
+    if status == "no_evidence" and not summary.lower().startswith("not enough evidence"):
+        summary = "Not enough evidence: " + summary
     report = {
         "run_id": run_id, "version": version, "scenario": scenario, "date": today, "request": request, "signals": signals,
         "status": status, "summary": summary, "uncertainty": uncertainty,

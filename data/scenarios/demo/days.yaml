@@ -1,5 +1,5 @@
 id: demo
-description: 'Demo multi-dia: quiet, queda, aprovação com deriva, crash e retoma.'
+description: 'Multi-day demo: quiet, drop, approval with drift, crash and resume.'
 days:
 - '2026-11-25'
 - '2026-12-02'

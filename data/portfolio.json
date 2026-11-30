@@ -1,7 +1,7 @@
 {
   "as_of": "2026-11-01",
   "base_currency": "CHF",
-  "note": "Carteira 100% sintética usada nos evals e na demo. `sentinel reset` repõe-na.",
+  "note": "100% synthetic portfolio used in the evals and the demo. `sentinel reset` restores it.",
   "positions": [
     {
       "ticker": "NVDA",

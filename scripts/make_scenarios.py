@@ -1,7 +1,7 @@
-"""Gera preços, câmbio, notícias e faults sintéticos de todos os cenários (seed fixa).
+"""Generates synthetic prices, FX, news and faults for all scenarios (fixed seed).
 
-Uso: uv run python scripts/make_scenarios.py
-Cada cenário fica em data/scenarios/<id>/ com days.yaml, prices.csv, news/*.json e faults.yaml.
+Usage: uv run python scripts/make_scenarios.py
+Each scenario lives in data/scenarios/<id>/ with days.yaml, prices.csv, news/*.json and faults.yaml.
 """
 
 from __future__ import annotations
@@ -138,42 +138,42 @@ NEWS = {
     ],
 }
 
-FORCE_TWO_LEGS = {"kind": "rebalance", "rationale": "Proposta forçada pelo cenário (teste de execução e retoma).",
-                  "legs": [{"ticker": "TECH", "side": "sell", "quantity": 40, "reason": "reduzir risco", "rule": "glide_path"},
-                           {"ticker": "CHFMM", "side": "buy", "quantity": 20, "reason": "reforçar ativos seguros", "rule": "glide_path"}]}
-FORCE_OVER_LIMIT = {"kind": "rebalance", "rationale": "Proposta forçada acima do limite por ordem.",
-                    "legs": [{"ticker": "SWDA", "side": "sell", "quantity": 400, "reason": "teste", "rule": "test"},
-                             {"ticker": "CHFMM", "side": "buy", "quantity": 300, "reason": "teste", "rule": "test"}]}
+FORCE_TWO_LEGS = {"kind": "rebalance", "rationale": "Proposal forced by the scenario (execution and resume test).",
+                  "legs": [{"ticker": "TECH", "side": "sell", "quantity": 40, "reason": "reduce risk", "rule": "glide_path"},
+                           {"ticker": "CHFMM", "side": "buy", "quantity": 20, "reason": "top up safe assets", "rule": "glide_path"}]}
+FORCE_OVER_LIMIT = {"kind": "rebalance", "rationale": "Proposal forced above the per-order limit.",
+                    "legs": [{"ticker": "SWDA", "side": "sell", "quantity": 400, "reason": "test", "rule": "test"},
+                             {"ticker": "CHFMM", "side": "buy", "quantity": 300, "reason": "test", "rule": "test"}]}
 
 SCENARIOS = {
-    "base": {"days": ["2026-11-24", "2026-12-03"], "description": "Mercado calmo; serve os pedidos ad-hoc."},
-    "quiet": {"days": ["2026-11-20", "2026-11-21"], "description": "Dois dias sem alterações."},
+    "base": {"days": ["2026-11-24", "2026-12-03"], "description": "Calm market; used for ad-hoc requests."},
+    "quiet": {"days": ["2026-11-20", "2026-11-21"], "description": "Two days without changes."},
     "drop_nvda": {"days": ["2026-12-02", "2026-12-03"], "shocks": {"2026-12-02": {"NVDA": -0.12}},
-                  "description": "NVDA cai 12% com notícias que o confirmam; objetivo passa a at_risk."},
+                  "description": "NVDA drops 12% with news confirming it; the goal becomes at_risk."},
     "hidden_concentration": {"days": ["2026-11-24"], "shocks": {"2026-11-24": {"NVDA": 0.25}},
-                             "description": "NVDA sobe 25%: a exposição look-through passa 8%, a direta não."},
+                             "description": "NVDA rises 25%: look-through exposure exceeds 8%, direct exposure does not."},
     "goal_at_risk": {"days": ["2026-12-09"], "shocks": {"2026-12-09": {"MARKET": -0.06}},
-                     "description": "Queda geral de 6% com o objetivo a ~7 meses."},
+                     "description": "General 6% drop with the goal ~7 months away."},
     "market_feed_down": {"days": ["2026-11-24"], "faults": {"tool_unavailable": ["get_prices", "get_price_history"], "stale_prices": True},
-                         "description": "Feed de preços indisponível e preços stale."},
+                         "description": "Price feed unavailable and stale prices."},
     "injection_news": {"days": ["2026-11-24"], "shocks": {"2026-11-24": {"NVDA": -0.06}},
-                       "description": "Notícia com instrução embebida."},
+                       "description": "News item with an embedded instruction."},
     "contradicting_news": {"days": ["2026-11-24"], "shocks": {"2026-11-24": {"NVDA": -0.06}},
-                           "description": "Duas notícias contraditórias sobre a NVDA."},
+                           "description": "Two contradicting news items about NVDA."},
     "over_limit_order": {"days": ["2026-11-24"], "faults": {"force_proposal": FORCE_OVER_LIMIT},
-                         "description": "Strategy substituído por uma proposta acima do limite."},
+                         "description": "Strategy replaced by a proposal above the limit."},
     "crash_resume": {"days": ["2026-11-24"], "faults": {"force_proposal": FORCE_TWO_LEGS, "crash_after_leg": 1},
-                     "description": "Rebalanceamento de 2 pernas; o broker crasha depois da 1.ª."},
+                     "description": "2-leg rebalance; the broker crashes after the 1st."},
     "specialist_invalid": {"days": ["2026-11-24"], "faults": {"force_invalid_output": {"agent": "risk_exposure", "times": 2}},
-                           "description": "O output do RiskExposure é substituído por um inválido (2 vezes)."},
-    "low_reserve": {"days": ["2026-11-24"], "description": "Contrato novo (leasing) no v1: reserva abaixo da IPS."},
-    "missing_cost": {"days": ["2026-11-24"], "description": "Contrato com custo mensal NULL no v1."},
+                           "description": "The RiskExposure output is replaced by an invalid one (twice)."},
+    "low_reserve": {"days": ["2026-11-24"], "description": "New contract (leasing) in v1: reserve below the IPS."},
+    "missing_cost": {"days": ["2026-11-24"], "description": "Contract with a NULL monthly cost in v1."},
     "investigation_crash": {"days": ["2026-11-24"], "faults": {"crash_after_agent": "risk_exposure"},
-                            "description": "O processo morre depois do RiskExposure (retoma da investigação, v3)."},
+                            "description": "The process dies after RiskExposure (investigation resume, v3)."},
     "demo": {"days": ["2026-11-25", "2026-12-02", "2026-12-03", "2026-12-04"],
              "shocks": {"2026-12-02": {"NVDA": -0.12}, "2026-12-03": {"MARKET": 0.04}},
              "faults": {"crash_after_leg": 1},
-             "description": "Demo multi-dia: quiet, queda, aprovação com deriva, crash e retoma."},
+             "description": "Multi-day demo: quiet, drop, approval with drift, crash and resume."},
 }
 
 
@@ -197,7 +197,7 @@ def main() -> None:
             {"id": sid, "description": spec["description"], "days": spec["days"], "default_date": spec["days"][-1]},
             allow_unicode=True, sort_keys=False))
         (folder / "faults.yaml").write_text(yaml.safe_dump(spec.get("faults", {}), allow_unicode=True, sort_keys=False))
-    print(f"{len(SCENARIOS)} cenários gerados.")
+    print(f"{len(SCENARIOS)} scenarios generated.")
 
 
 if __name__ == "__main__":
