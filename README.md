@@ -328,30 +328,39 @@ The date goes from cron into the CLI. Inside the system, nothing reads the clock
 
 ## 4. Architecture
 
-```
-sentinel import portfolio.csv ──► Pydantic validation (code) ──► ledger (positions) + unsupported
+```mermaid
+flowchart TD
+    IMP["sentinel import portfolio.csv"] --> PV["Pydantic validation (code)"]
+    PV --> LEDGER[("Broker ledger<br/>positions + unsupported")]
 
-sentinel daily ──► Triage (code) ──► dedup (reported_signal memory) ──► no signal → quiet (0 LLM calls)
-                         │ new signals
-                         ▼
-sentinel ask ────► Orchestrator (v3) ── tools = specialists ──► one TaskContract per specialist
-                    │                      (v1/v2: a single agent with the market+portfolio+swisslife tools)
-        ┌───────────┼──────────────┐
-        ▼           ▼              ▼
-  MarketIntel   RiskExposure    Strategy
-  (MCP market)  (MCP portfolio  (simulate_rebalance, plan_contribution;
-                 + swisslife)    receives the validated MarketReport, never the text of the news)
-        └───────────┼──────────────┘
-                    ▼
-        validation in code (ModelRetry ×1) → specialist_failure → part marked as missing
-                    ▼
-        report assembled by the code (numbers from the tools) ─► PolicyEngine ─► REJECT | inbox (pending, expires in 2 days)
-                    ▼
-        sentinel approve ─► re-validates (hash, expiry, price drift, policy) ─► Executor (code)
-                    ▼                                                              │ idempotency_key per leg
-        simulated broker (MCP, SQLite ledger) ◄────────────────────────────────────┘ verification with get_order/get_positions
-                    ▼
-        sentinel resume ─► reconciles with the ledger (source of truth) ─► only the missing steps
+    DAILY["sentinel daily"] --> TRI["Triage (code)"]
+    TRI --> DEDUP["Dedup<br/>(reported_signal memory)"]
+    DEDUP -->|no new signal| QUIET["quiet<br/>(0 LLM calls)"]
+    DEDUP -->|new signals| ORCH
+
+    ASK["sentinel ask"] --> ORCH["Orchestrator (v3)<br/>tools = specialists<br/>one TaskContract per specialist<br/>(v1/v2: a single agent with all tools)"]
+
+    ORCH --> MI["MarketIntel<br/>MCP market"]
+    ORCH --> RE["RiskExposure<br/>MCP portfolio + swisslife"]
+    ORCH --> ST["Strategy<br/>simulate_rebalance, plan_contribution<br/>gets the validated MarketReport,<br/>never the text of the news"]
+
+    MI --> VAL["Validation in code<br/>ModelRetry ×1 → specialist_failure<br/>→ part marked as missing"]
+    RE --> VAL
+    ST --> VAL
+
+    VAL --> ASM["Report assembled by the code<br/>(numbers from the tools)"]
+    ASM --> POL{"PolicyEngine"}
+    POL -->|REJECT| REJ["Rejected (reasons)"]
+    POL -->|REQUIRES_APPROVAL| INBOX["Inbox: pending<br/>(expires in 2 days)"]
+
+    INBOX --> APP["sentinel approve<br/>re-validates hash, expiry,<br/>price drift, policy"]
+    APP --> EXE["Executor (code)<br/>idempotency_key per leg"]
+    EXE -->|place_order| BROKER[("Simulated broker<br/>MCP, SQLite ledger")]
+    BROKER -->|"verification:<br/>get_order / get_positions"| EXE
+
+    RES["sentinel resume"] --> REC["Reconcile with the ledger<br/>(source of truth)"]
+    REC --> BROKER
+    REC --> MISS["Execute only<br/>the missing steps"]
 ```
 
 | Module | Role |
